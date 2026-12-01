@@ -1,0 +1,139 @@
+{
+ "version": "sent-v1",
+ "practice": [
+  {
+   "id": "p1",
+   "text": "잠깐만 기다려 주세요",
+   "partner": "friend",
+   "situation": "general"
+  },
+  {
+   "id": "p2",
+   "text": "배가 아파요",
+   "partner": "family",
+   "situation": "pain"
+  },
+  {
+   "id": "p3",
+   "text": "불을 꺼 주세요",
+   "partner": "caregiver",
+   "situation": "home"
+  }
+ ],
+ "sets": {
+  "set1": [
+   {
+    "id": "s01",
+    "text": "물 좀 주세요",
+    "partner": "family",
+    "situation": "meal"
+   },
+   {
+    "id": "s02",
+    "text": "허리가 너무 아파요",
+    "partner": "caregiver",
+    "situation": "pain"
+   },
+   {
+    "id": "s03",
+    "text": "베개를 높여 주세요",
+    "partner": "caregiver",
+    "situation": "positioning"
+   },
+   {
+    "id": "s04",
+    "text": "내일 병원에 가요",
+    "partner": "family",
+    "situation": "schedule"
+   },
+   {
+    "id": "s05",
+    "text": "배고파서 밥 먹고 싶어",
+    "partner": "friend",
+    "situation": "meal"
+   },
+   {
+    "id": "s06",
+    "text": "숨이 차서 도와주세요",
+    "partner": "medical_staff",
+    "situation": "emergency"
+   }
+  ],
+  "set2": [
+   {
+    "id": "s07",
+    "text": "텔레비전 좀 꺼 주세요",
+    "partner": "family",
+    "situation": "entertainment"
+   },
+   {
+    "id": "s08",
+    "text": "오늘 기분이 좋아요",
+    "partner": "friend",
+    "situation": "general"
+   },
+   {
+    "id": "s09",
+    "text": "창문을 열어 주세요",
+    "partner": "caregiver",
+    "situation": "home"
+   },
+   {
+    "id": "s10",
+    "text": "약 먹을 시간이에요",
+    "partner": "medical_staff",
+    "situation": "hospital"
+   },
+   {
+    "id": "s11",
+    "text": "보고 싶었어요",
+    "partner": "family",
+    "situation": "general"
+   },
+   {
+    "id": "s12",
+    "text": "자세를 바꿔 주세요",
+    "partner": "caregiver",
+    "situation": "positioning"
+   }
+  ],
+  "set3": [
+   {
+    "id": "s13",
+    "text": "안녕하세요",
+    "partner": "medical_staff",
+    "situation": "hospital"
+   },
+   {
+    "id": "s14",
+    "text": "감사합니다",
+    "partner": "family",
+    "situation": "general"
+   },
+   {
+    "id": "s15",
+    "text": "커피 한 잔 마시고 싶어",
+    "partner": "friend",
+    "situation": "meal"
+   },
+   {
+    "id": "s16",
+    "text": "의사 선생님을 불러 주세요",
+    "partner": "caregiver",
+    "situation": "emergency"
+   },
+   {
+    "id": "s17",
+    "text": "주말에 가족이랑 만나요",
+    "partner": "family",
+    "situation": "schedule"
+   },
+   {
+    "id": "s18",
+    "text": "너무 졸려서 쉬고 싶어요",
+    "partner": "family",
+    "situation": "home"
+   }
+  ]
+ }
+}

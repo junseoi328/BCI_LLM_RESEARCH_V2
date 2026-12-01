@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>연구 결과 대시보드</title>
+<style>
+:root{--bg:#EEF4EE;--card:#fff;--ink:#20221F;--sub:#5B635D;--line:#D7E1D8;--g:#3C7D5E;--gl:#E7F2EC;--c1:#3C7D5E;--c2:#C8892B;--c3:#5B72B8}
+@media(prefers-color-scheme:dark){:root{--bg:#161A17;--card:#1F2521;--ink:#E8EEE9;--sub:#A5AEA7;--line:#334038;--g:#7FC8A0;--gl:#25362C;--c1:#7FC8A0;--c2:#E0A850;--c3:#8FA6E8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif}main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 10px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi div{background:var(--gl);border-radius:12px;padding:10px}.kpi b{display:block;font-size:24px}
+button,input,select{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--g)}button{background:var(--g);color:#fff;cursor:pointer}button.ghost{background:transparent;color:var(--g)}input,select{background:var(--card);color:var(--ink);border-color:var(--line)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.ch h3{font-size:14px;margin:0 0 6px}.b{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.b span.l{width:26px}.b i{display:block;height:16px;border-radius:4px;min-width:2px}.b span.v{color:var(--sub)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}th:first-child,td:first-child{text-align:left}.wrap{overflow:auto;max-height:420px}.err{color:#B3412E}.sub{color:var(--sub);font-size:13px}
+</style></head><body><main>
+<div class="card"><h1>연구 결과 대시보드</h1><div class="actions"><input id="tok" type="password" placeholder="관리자 토큰" autocomplete="off"><button id="load">불러오기</button><a href="/experiment" class="sub" style="align-self:center">실험 화면</a></div><p class="err" id="err"></p></div>
+<div id="out" hidden>
+<div class="card"><h2>진행 현황</h2><div class="kpi" id="kpi"></div></div>
+<div class="card"><h2>CSV 내보내기 · 원시 데이터</h2><div class="actions" id="dl"></div><p class="sub">추론통계(반복측정)는 event_logs / experiment_results 의 participant_id × condition × sentence_id 구조로 R·Python 에서 수행하세요. raw.json 은 백업(관리자 import 로 복원)입니다.</p></div>
+<div class="card"><h2>조건별 비교 (본 실험, 평균)</h2><div class="charts" id="charts"></div><div class="wrap" style="margin-top:12px"><table id="ctab"></table></div></div>
+<div class="card"><h2>문장 길이별 (글자 수)</h2><div class="wrap"><table id="ltab"></table></div></div>
+<div class="card"><h2>참가자별 결과</h2><select id="pf"></select><div class="wrap" style="margin-top:8px"><table id="ptab"></table></div></div>
+</div></main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);let T="",D=null;
+const M=[["selections","선택 횟수"],["completion_ms","문장 완성 시간(ms)"],["ocm","OCM(글자/분)"],["kspc","KSPC(선택/글자)"],["cer","CER"],["success","성공률"],["corrections","오류 수정 횟수"],["top1","추천 Top-1"],["top3","추천 Top-3"],["top5","추천 Top-5"],["llm_latency_ms","LLM 지연(ms)"],["ksr_theory","KSR(이론 Auto 대비)"],["ksr_vs_baseline","KSR(관측 A 대비)"]];
+const COL={A:"var(--c1)",B:"var(--c2)",C:"var(--c3)"},f=v=>v==null?"–":(Math.abs(v)>=100?Math.round(v):+(+v).toFixed(3));
+const H=()=>({headers:{"X-Admin-Token":T}});
+async function load(){
+  T=$("#tok").value||sessionStorage.getItem("adm")||""; $("#err").textContent="";
+  const r=await fetch("/experiment/api/admin/summary",H());
+  if(!r.ok){ $("#err").textContent=r.status===403?"서버에 EXPERIMENT_ADMIN_TOKEN 이 설정돼 있지 않습니다":"관리자 토큰이 맞지 않습니다"; return; }
+  sessionStorage.setItem("adm",T); D=await r.json(); $("#out").hidden=false; draw();
+}
+function draw(){
+  $("#kpi").innerHTML=[["참가자",D.participants],["3조건 완료",D.completed_all_conditions],["본 실험 시행",D.trials],["시간 초과",D.timeouts],["중도 종료",D.aborted]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join("");
+  $("#dl").innerHTML=["event_logs","prediction_logs","experiment_results","survey_results"].map(n=>`<button data-n="${n}.csv">${n}.csv</button>`).join("")+`<button class="ghost" data-n="raw.json">raw.json</button>`;
+  document.querySelectorAll("#dl button").forEach(b=>b.onclick=async()=>{ const n=b.dataset.n, r=await fetch(n==="raw.json"?"/experiment/api/admin/raw.json":"/experiment/api/admin/export/"+n,H());
+    if(!r.ok){ $("#err").textContent="내려받기 실패("+r.status+")"; return; } const u=URL.createObjectURL(await r.blob()), a=document.createElement("a"); a.href=u; a.download=n; a.click(); URL.revokeObjectURL(u); });
+  const C=Object.keys(D.conditions);
+  $("#charts").innerHTML=M.map(([k,l])=>{ const mx=Math.max(...C.map(c=>D.conditions[c][k]||0),1e-9);
+    return `<div class="ch"><h3>${l}</h3>${C.map(c=>`<div class="b"><span class="l">${c}</span><i style="width:${100*(D.conditions[c][k]||0)/mx*0.6}%;background:${COL[c]||"var(--g)"}"></i><span class="v">${f(D.conditions[c][k])}</span></div>`).join("")}</div>`; }).join("");
+  $("#ctab").innerHTML=`<tr><th>조건</th><th>시행</th>${M.map(m=>`<th>${m[1]}</th>`).join("")}</tr>`+C.map(c=>`<tr><td>${c}</td><td>${D.conditions[c].n}</td>${M.map(([k])=>`<td>${f(D.conditions[c][k])}</td>`).join("")}</tr>`).join("");
+  $("#ltab").innerHTML=`<tr><th>조건</th><th>글자 수</th><th>시행</th><th>선택</th><th>완성 시간(ms)</th><th>KSPC</th><th>CER</th></tr>`+D.by_length.map(r=>`<tr><td>${r.condition}</td><td>${r.target_len}</td><td>${r.n}</td><td>${f(r.selections)}</td><td>${f(r.completion_ms)}</td><td>${f(r.kspc)}</td><td>${f(r.cer)}</td></tr>`).join("");
+  const ps=[...new Set(D.by_participant.map(r=>r.participant_id))]; $("#pf").innerHTML=`<option value="">전체</option>`+ps.map(p=>`<option>${p}</option>`).join(""); $("#pf").onchange=ptab; ptab();
+}
+function ptab(){ const p=$("#pf").value, rows=D.by_participant.filter(r=>!p||r.participant_id===p);
+  $("#ptab").innerHTML=`<tr><th>참가자</th><th>조건</th><th>문장</th>${M.slice(0,8).map(m=>`<th>${m[1]}</th>`).join("")}</tr>`+rows.map(r=>`<tr><td>${r.participant_id}</td><td>${r.condition}</td><td>${r.sentence_id}</td>${M.slice(0,8).map(([k])=>`<td>${f(r[k])}</td>`).join("")}</tr>`).join(""); }
+$("#load").onclick=load; $("#tok").onkeydown=e=>{ if(e.key==="Enter") load(); }; if(sessionStorage.getItem("adm")) load();
+</script></body></html>

@@ -1,0 +1,104 @@
+import os
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import experiment_core as ex
+
+os.environ["EXPERIMENT_ADMIN_TOKEN"] = "secret"
+
+
+def test_norm_and_levenshtein():
+    assert ex.norm(" 물 좀, 주세요! ") == "물좀주세요"
+    assert ex.norm("Ａ１ 가") == "a1가"            # NFKC: 전각 → 반각
+    assert ex.lev("물좀주세요", "물좀주세요") == 0
+    assert ex.lev("물좀", "물주") == 1 and ex.lev("", "가나") == 2 and ex.lev("가나다", "") == 3
+
+
+def test_jamo_count():
+    assert ex.jamo_count("가") == 2 and ex.jamo_count("물") == 3
+    assert ex.jamo_count("물 좀") == 3 + 1 + 3          # 물(3) 공백(1) 좀(ㅈㅗㅁ=3)
+
+
+def _trial(**kw):
+    t = dict(target="물 좀 주세요", output="물 좀 주세요", status="completed", t_start_ms=0, t_end_ms=12000)
+    t.update(kw)
+    return t
+
+
+def test_trial_metrics_exact():
+    ev = [{"event_type": "select", "t_ms": 2000 + 1000 * i} for i in range(6)] + [{"event_type": "select", "t_ms": 9000, "correction": True, "misdecode": True}]
+    preds = [
+        {"input_before": "", "candidates": ["물", "밥"], "latency_ms": 400},
+        {"input_before": "물", "candidates": ["밥", "좀", "물"], "latency_ms": None},
+        {"input_before": "물좀", "candidates": ["주세요"]},
+        {"input_before": "물좀", "candidates": []},                      # 후보 없음 → 집계 제외
+        {"input_before": "엉뚱", "candidates": ["주세요"]},               # 경로 이탈 → 미적중
+    ]
+    m = ex.trial_metrics(_trial(), ev, preds)
+    assert m["selections"] == 7 and m["corrections"] == 1 and m["misdecodes"] == 1
+    assert m["output_len"] == 5 and m["target_len"] == 5
+    assert m["completion_ms"] == 10000                                    # 첫 선택(2000) → 확정(12000)
+    assert m["ocm"] == 30.0 and m["kspc"] == round(7 / 5, 3)              # 5자 / (10s/60)
+    assert m["cer"] == 0 and m["exact"] == 1 and m["success"] == 1
+    assert (m["n_predictions"], m["top1"], m["top3"], m["top5"]) == (4, 0.5, 0.75, 0.75)
+    assert m["llm_latency_ms"] == 400
+    assert m["ksr_theory"] == round(1 - 7 / ex.jamo_count("물 좀 주세요"), 4)
+
+
+def test_failure_trials_are_kept_with_metrics():
+    m = ex.trial_metrics(_trial(output="물 좀 주세", status="timeout"), [], [])
+    assert m["success"] == 0 and m["exact"] == 0 and m["cer"] == 0.2 and m["kspc"] == 0.0 and m["ksr_theory"] is None   # 실패 시행은 KSR 없음
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(ex, "_store", ex.Store(path=str(tmp_path / "t.db")))
+    from app.main import app
+    return TestClient(app)
+
+
+def rec(kind, uid, data, p="P01", s="S1"):
+    return {"kind": kind, "uid": uid, "participant_id": p, "session_id": s, "ts": 1.0, "data": data}
+
+
+def test_api_dedupe_auth_export_roundtrip(client):
+    base = {"condition": "A", "trial_id": "T1", "sentence_id": "s1"}
+    recs = [rec("session", "se", {"order": "ABC"}),
+            rec("trial", "t1", {**base, "mode": "main", "target": "물 줘", "output": "물 줘", "status": "completed", "t_start_ms": 0, "t_end_ms": 4000, "set_id": "set1"}),
+            *[rec("event", f"e{i}", {**base, "seq": i, "event_type": "select", "t_ms": 1000 + 500 * i, "intended": "ㅁ", "decoded": "ㅁ"}) for i in range(3)],
+            rec("prediction", "p1", {**base, "seq": 1, "input_before": "", "candidates": ["물", "밥"], "latency_ms": 120}),
+            rec("survey", "sv", {"condition": "A", "answers": {"effort": 3}})]
+    assert client.post("/experiment/api/records", json={"records": recs}).json() == {"saved": 7, "duplicate": 0}
+    assert client.post("/experiment/api/records", json={"records": recs}).json() == {"saved": 0, "duplicate": 7}   # 재전송은 중복 저장 안 함
+    assert client.get("/experiment/api/admin/summary").status_code == 401                                       # 토큰 없이는 못 읽음
+    h = {"X-Admin-Token": "secret"}
+    assert client.get("/experiment/api/admin/summary", headers={"X-Admin-Token": "wrong"}).status_code == 401
+    s = client.get("/experiment/api/admin/summary", headers=h).json()
+    assert s["participants"] == 1 and s["conditions"]["A"]["selections"] == 3
+    res = client.get("/experiment/api/admin/export/experiment_results.csv", headers=h).text
+    assert "participant_id" in res.splitlines()[0] and "P01" in res and ",3," in res
+    for n in ("event_logs", "prediction_logs", "survey_results"):
+        assert client.get(f"/experiment/api/admin/export/{n}.csv", headers=h).status_code == 200
+    assert "hit_rank" in client.get("/experiment/api/admin/export/prediction_logs.csv", headers=h).text.splitlines()[0]
+    raw = client.get("/experiment/api/admin/raw.json", headers=h).json()
+    assert len(raw["event"]) == 3
+    # 백업 복원: 새 저장소에 되돌려도 같다
+    ex._store = ex.Store(path=":memory:")
+    assert client.post("/experiment/api/admin/import", json=raw, headers=h).json()["saved"] == 7
+
+
+def test_rejects_bad_ids(client):
+    assert client.post("/experiment/api/records", json={"records": [rec("event", "e", {}, p="홍길동")]}).status_code == 422
+
+
+def test_prediction_selected_rank_joined_from_next_select(client):
+    base = {"condition": "C", "trial_id": "T1", "sentence_id": "s1"}
+    recs = [rec("trial", "t", {**base, "mode": "main", "target": "물 줘", "output": "물 줘", "status": "completed", "t_start_ms": 0, "t_end_ms": 1000}),
+            rec("prediction", "p", {**base, "seq": 1, "input_before": "", "candidates": ["밥", "물 줘"], "latency_ms": None}),
+            rec("event", "e", {**base, "seq": 2, "event_type": "select", "t_ms": 500, "selected": "물 줘", "selected_rank": 2})]
+    client.post("/experiment/api/records", json={"records": recs})
+    import csv, io
+    t = client.get("/experiment/api/admin/export/prediction_logs.csv", headers={"X-Admin-Token": "secret"}).text.lstrip("\ufeff")
+    row = next(csv.DictReader(io.StringIO(t)))
+    assert row["selected"] == "물 줘" and row["selected_rank"] == "2" and row["hit_rank"] == "2"

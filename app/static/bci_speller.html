@@ -1212,7 +1212,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.24</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.25</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1463,7 +1463,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.24.0</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.25.0</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2300,7 +2300,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.24.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.25.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 function saveDraft(){
   try{ sessionStorage.setItem("bci_draft_v1", JSON.stringify({
@@ -2441,13 +2441,16 @@ function expEnabled(){ const c=el("expOn"); return !!(c && c.checked); }
    켜져 있으면 설정한 자극 시간만큼 해당 키가 점멸한 뒤 설정 정확도로 판독된다.
    ponytail: 오판독은 격자에서 인접한 키로만 바뀐다(SSVEP 혼동은 대개 이웃 자극).
    실제 혼동행렬이 생기면 neighbours() 대신 그 행렬을 쓰면 된다. */
+let rnd=Math.random;   // 실험 모드(?exp=1)는 시행마다 시드를 준 난수로 바꾼다
 function neighbourKey(btn){
   const keys=[...el("keyboard").querySelectorAll(".key")];
   const i=keys.indexOf(btn); if(i<0) return btn;
+  if(EXP_ON && EXP.errModel==="uniform"){ const ks=keys.filter(k=>k!==btn&&!k.disabled&&k.offsetParent); return ks[Math.floor(rnd()*ks.length)]||btn; }
   const cols=isFig() ? (kbScreen==="vowel"?7:5) : KB_COLS, cand=[i-1,i+1,i-cols,i+cols].filter(k=>k>=0&&k<keys.length);
-  return keys[cand[Math.floor(Math.random()*cand.length)]] || btn;
+  return keys[cand[Math.floor(rnd()*cand.length)]] || btn;
 }
-function ssvepGate(btn, apply){
+function ssvepGate(btn, apply0){
+  const apply=EXP_ON ? expWrap(btn, apply0) : apply0;
   // ① 종료: 화면이 준비된 순간부터 키를 고를 때까지가 "후보 검토·결정" 시간
   loop.decisionMs = loop.readyAt!=null ? performance.now()-loop.readyAt : 0;
   if(!expEnabled()){
@@ -2488,7 +2491,7 @@ function ssvepGate(btn, apply){
     // 틀리는 쪽은 끝까지 갔는데도 확신이 안 선 시행이다. 둘을 합치면 전체
     // 정확도는 설정값 그대로이면서 평균 자극 시간만 짧아진다 — 이게 동적 정지다.
     const effAcc = !dyn ? acc : (d.confident ? 0.98 : 0.2);
-    const mis = Math.random() > effAcc;
+    const mis = rnd() > effAcc;
     const chosen = mis ? neighbourKey(btn) : btn;
     loop.decodeMs=performance.now()-d0;
     loop.misdecode = mis ? 1 : 0;
@@ -2995,7 +2998,7 @@ function renderKeyboard(){
     const btn=e.target.closest(".key"); if(!btn || btn.disabled) return;
     metrics.actions++;
     // ⇧ 는 입력이 아니라 화면 상태다 — 자극 창을 태우지 않는다.
-    if(btn.dataset.t==="shift"){ toggleShift(); return; }
+    if(btn.dataset.t==="shift"){ if(EXP_ON) expWrap(btn,()=>{})(btn,false); toggleShift(); return; }
     ssvepGate(btn,(chosen)=>handleKey(chosen.dataset.t, chosen.dataset.v));
   };
   loopReady(true);
@@ -3735,6 +3738,7 @@ function renderCandidatePanel(){
     }
   }
   slots=[...words,...sents];
+  if(EXP_ON) expPred();
   const ab=[], top=state.initials && sents.find(x=>!x.partial && choseongOf(String(x.text).replace(/\s+/g,""))===state.initials);
   if(top){ let k=0; for(const w of String(top.text).trim().split(/\s+/)){ k+=choseongOf(w).length; if(k<state.initials.length) ab.push(k); } }
   if(ab.join()!==autoBreaks.join()){ autoBreaks=ab; el("pending").textContent=state.initials ? " ["+spacedInitials()+"]" : ""; renderChat(); }
@@ -3767,7 +3771,7 @@ function renderCandidatePanel(){
       if(ev.target.closest(".unit")) return;
       metrics.actions++;
       const key=el("candKey"+k);
-      if(key && !key.disabled) ssvepGate(key,()=>chooseSlot(k)); else chooseSlot(k);
+      if(key && !key.disabled) ssvepGate(key,c=>gateApply(c,key,()=>chooseSlot(k))); else chooseSlot(k);
     };
     [...node.querySelectorAll(".unit")].forEach(span=>{
       span.onclick=(ev)=>{ ev.stopPropagation(); openFillMask(slots[k].text, parseInt(span.dataset.u,10)); };
@@ -4046,6 +4050,7 @@ async function predict(extra){
     llmWaits.push(waited); if(llmWaits.length>100) llmWaits.shift();
     el("mWait").textContent=Math.round(llmWaits.reduce((a,b)=>a+b,0)/llmWaits.length)+"ms";
     loop.waiting=false;
+    if(EXP_ON) EXP.lat=waited;
     renderCandidates(d);
     schedulePrefetch();
     if(d.fallback && d.fallback!=="none") announce("현재 대체 후보를 표시하고 있습니다. 원하는 말이 없으면 직접 입력해주세요.");
@@ -4539,7 +4544,7 @@ document.addEventListener("keydown",(e)=>{
     if(slots[idx]){
       e.preventDefault(); metrics.actions++;
       const key=el("candKey"+idx);
-      if(key && !key.disabled) ssvepGate(key,()=>chooseSlot(idx)); else chooseSlot(idx);
+      if(key && !key.disabled) ssvepGate(key,c=>gateApply(c,key,()=>chooseSlot(idx))); else chooseSlot(idx);
     }
     return;
   }
@@ -4656,6 +4661,82 @@ setInterval(()=>{ if(!document.hidden) health(); },60000);
 // 준비가 끝나므로 대화 화면에서 기다릴 일이 없다.
 (window.requestIdleCallback||(f=>setTimeout(f,300)))(()=>loadDict());
 
+
+/* ==========================================================================
+   v3.25 연구용 실험 모드 — /experiment 컨트롤러가 ?exp=1 로 이 페이지를 iframe 에 넣을 때만 켜진다.
+   일반 /speller 에는 영향이 없다. 목표 문장은 이 페이지가 모른다(컨트롤러만 가짐):
+   여기서는 조건(A/B/C) 설정·시뮬레이션 설정만 받고, 선택·후보 사건을 컨트롤러로 보낸다.
+   조건별 허용 기능
+     A Auto Toggle     자음→모음→받침 순차 선택. 후보·LLM·학습 전부 끔.
+     B 초성열 + LLM    초성열 입력 + 기본 LLM 후보(/predict)만. 로컬 사전·부분 음절(없음 키)·FillMask·KeywordAE·고르기(/choose) 끔.
+     C Advanced Hybrid 기존 이심전심 전체(초성열·부분 음절·문맥 추천·FillMask·KeywordAE·사전).
+   공통: 모든 선택은 Pseudo-online 관문(ssvepGate)을 거치고 같은 정확도·선택 시간·시드 오류 모델을 쓴다. 개인 학습(recordHabitual)은 전 조건에서 끈다.
+   ========================================================================== */
+function mulberry32(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function hash32(str){ let h=2166136261; for(const c of str){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+const nowAbs=()=>performance.timeOrigin+performance.now();   // iframe·부모의 performance.now 는 원점이 달라 절대 시각으로 맞춘다
+function expOutput(){ return state.history.filter(h=>h.who==="me").map(h=>h.text).join(" "); }
+function expInput(){ return expOutput()+"⟨"+(state.initials?spacedInitials():"")+"⟩"; }
+function expSend(kind,data){ if(!EXP.cfg) return; parent.postMessage({exp:1,kind,data:{seq:++EXP.seq,t_ms:nowAbs(),...data}},location.origin); }
+const keyInfo=b=>({t:b.dataset.t||"",v:b.dataset.v||"",label:(b.textContent||"").trim().slice(0,12)});
+function expWrap(btn,apply){
+  return (chosen,mis)=>{
+    const dec=chosen||btn, before=expInput(), t=nowAbs();
+    const sel=dec.dataset.t==="cand" ? slots[+dec.dataset.v] : null;
+    const ev={event_type:"select", intended:keyInfo(btn), decoded:keyInfo(dec), misdecode:mis?1:0, key_type:dec.dataset.t||"",
+              correction:/^(back|delword)$/.test(dec.dataset.v||"")?1:0, input_before:before, t_ms:t};
+    if(sel){ ev.selected=sel.text; ev.selected_rank=(+dec.dataset.v)+1; }
+    const seq=++EXP.seq; apply(chosen,mis);
+    setTimeout(()=>expSend("event",{...ev,seq,input_after:expInput()}),150);   // 확정은 비동기라 잠깐 뒤 상태를 담는다
+  };
+}
+function gateApply(chosen,key,intended){
+  if(!EXP_ON || chosen===key) return intended();
+  if(chosen.dataset.t==="cand"){ const j=+chosen.dataset.v; if(slots[j]) chooseSlot(j); return; }
+  handleKey(chosen.dataset.t, chosen.dataset.v);
+}
+let lastPredKey="";
+function expPred(){
+  const c=slots.map(x=>x.text), k=JSON.stringify([c,expOutput(),state.initials]);
+  if(!EXP.cfg || k===lastPredKey) return; lastPredKey=k;
+  const lat=EXP.lat??null; EXP.lat=null;
+  expSend("prediction",{input_before:expOutput(),initials:state.initials,candidates:c,source:slots.map(x=>x.kind==="word"?"dict":x.local?"local":"llm"),latency_ms:lat});
+}
+const EXP_ON=new URLSearchParams(location.search).get("exp")==="1";
+const EXP={cfg:null,seq:0,lat:null,errModel:"neighbour"};
+if(EXP_ON){
+  document.body.classList.add("exp");
+  const st=document.createElement("style");
+  st.textContent="body.exp .settings-row,body.exp #brandHome{display:none!important}body.exp-A .key.cand,body.exp-A #candWords,body.exp-A #candSents{visibility:hidden}body.exp-lim #nudgeBox,body.exp-lim #btnOpenRecovery,body.exp-lim #recoveryPanel,body.exp-B .key[data-v=none]{display:none!important}";
+  document.head.appendChild(st);
+  window.addEventListener("message",e=>{
+    if(e.origin!==location.origin || !e.data || e.data.exp!==1) return;
+    const m=e.data;
+    if(m.type==="start"){
+      const c=m.cfg; EXP.cfg=c; EXP.seq=0; EXP.errModel=c.errModel||"neighbour"; lastPredKey="";
+      rnd=mulberry32(hash32(c.seed+"|"+c.trial_id));
+      document.body.classList.remove("exp-A","exp-B","exp-C","exp-lim"); document.body.classList.add("exp-"+c.cond); if(c.cond!=="C") document.body.classList.add("exp-lim");
+      el("expOn").checked=true; el("expStim").value=c.selectionMs; el("expAcc").value=Math.round(c.accuracy*100); el("expStop").checked=false; el("expReal").checked=false;
+      el("expSubject").value=c.participant_id;
+      recordHabitual=()=>{};
+      if(c.cond!=="C"){ localWords=()=>[]; localPhrases=()=>[]; }   // A·B 는 로컬 사전·표현을 쓰지 않는다(재시도 경로 포함)
+      if(c.cond==="A"){ candidateSplit=()=>({words:[],wordN:0,sentN:0}); sentenceSlots=()=>[]; schedulePrediction=()=>{}; }
+      if(c.cond==="B"){
+        choiceLattice=()=>null;
+        candidateSplit=()=>({words:[],wordN:0,sentN:5});
+        sentenceSlots=n=>(state.latest||[]).filter(x=>x.text && !/[ㄱ-ㅎㅏ-ㅣ]/.test(x.text)).slice(0,n).map(x=>({kind:"sent",text:x.text,candidate_id:x.candidate_id}));
+        const hk=handleKey; handleKey=(t,v)=>{ if(v==="none"||v==="swap") return; return hk(t,v); };
+      }
+      setSpellerType(c.cond==="A"?"auto":"cho"); applyKbLayout && applyKbLayout();
+      state.partner=c.partner||"family"; state.situation=c.situation||"general";
+      showView("speller"); startSession(); kbScreen="cons"; renderKeyboard(); renderBuffer();
+      parent.postMessage({exp:1,kind:"ready",data:{}},location.origin);
+    } else if(m.type==="output"){
+      parent.postMessage({exp:1,kind:"output",data:{output:expOutput(),pending:state.initials||""}},location.origin);
+    } else if(m.type==="stop"){ cancelPending(); EXP.cfg=null; }
+  });
+  parent.postMessage({exp:1,kind:"loaded",data:{}},location.origin);
+}
 </script>
 </body>
 </html>

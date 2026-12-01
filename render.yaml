@@ -11,6 +11,13 @@ services:
       - key: OPENAI_API_KEY
         sync: false
 
+      # 연구용 실험 모드(/experiment). 토큰이 없으면 관리자 기능(대시보드·CSV)은 꺼진다.
+      # 무료 플랜 디스크는 재배포마다 지워지므로 연구 데이터는 외부 Postgres(DATABASE_URL)에 둔다.
+      - key: EXPERIMENT_ADMIN_TOKEN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+
       - key: MOCK_MODE
         value: "false"
 
