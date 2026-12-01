@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>실험·결과 | 이심전심</title>
+    <link rel="stylesheet" href="/speller/experiment/style.css" />
+    <script defer src="/speller/experiment/core.js"></script>
+    <script defer src="/speller/experiment/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/speller">← 이심전심 스펠러</a
+      ><span id="connection" role="status">실험 환경 확인 중</span>
+    </header>
+    <main>
+      <div class="hero">
+        <div>
+          <p class="eyebrow">SPELLER RESEARCH</p>
+          <h1>실험·결과</h1>
+          <p>
+            단문·중문·장문 30개를 같은 설정으로 평가하고, 원자료와 그래프를 한
+            번에 저장합니다.
+          </p>
+        </div>
+        <span class="tag">30 SENTENCES · 3 GROUPS</span>
+      </div>
+      <p class="notice">
+        자동 실험은 초성에서 정답 후보를 찾는 성능을 측정합니다. 실제 입력
+        시간·선택 수는 참가자 실험에서 측정합니다. 천지인 논문 원본 프로그램과
+        EEG 비교는 포함하지 않습니다.
+      </p>
+      <section class="panel setup">
+        <div class="section-head">
+          <h2>01 실험 설정</h2>
+          <span id="datasetName"></span>
+        </div>
+        <div class="fields">
+          <label
+            >실험 종류<select id="mode">
+              <option value="candidate">
+                자동 추천 평가 · 버튼 한 번으로 전체 실행
+              </option>
+              <option value="participant">
+                참가자 입력 평가 · 문장별 실제 입력
+              </option>
+            </select></label
+          ><label
+            >문장 묶음<select id="group">
+              <option value="all">전체 30문장</option>
+              <option value="short">단문 10개</option>
+              <option value="medium">중문 10개</option>
+              <option value="long">장문 10개</option>
+            </select></label
+          ><label
+            >반복 횟수<input
+              id="repeats"
+              type="number"
+              value="1"
+              min="1"
+              max="3" /></label
+          ><label
+            >참가자 ID<input
+              id="person"
+              maxlength="60"
+              placeholder="예: P01 (참가자 평가 시 필수)" /></label
+          ><label
+            >시행 제한 시간(초)<input
+              id="limit"
+              type="number"
+              value="60"
+              min="10"
+              max="600" /></label
+          ><label
+            >공통 문맥(선택)<input
+              id="context"
+              maxlength="300"
+              placeholder="예: 병실에서 보호자와 대화"
+          /></label>
+        </div>
+        <fieldset>
+          <legend>비교 조건</legend>
+          <label
+            ><input type="checkbox" name="condition" value="fast" checked />C
+            빠른 LLM</label
+          ><label
+            ><input
+              type="checkbox"
+              name="condition"
+              value="balanced"
+              checked
+            />D 정밀 LLM</label
+          ><label class="human-only" hidden
+            ><input type="checkbox" name="condition" value="direct" />A 자모
+            직접 입력</label
+          ><label class="human-only" hidden
+            ><input type="checkbox" name="condition" value="local" />B 로컬 예시
+            사전</label
+          >
+        </fieldset>
+        <p id="planInfo" class="muted"></p>
+        <p class="muted">
+          자동 실험은 각 문장을 초성으로 변환해 실제 추천 요청을 순차
+          전송합니다. 목표 원문은 정답 채점에만 쓰며 모델에 전달하지 않습니다.
+          실제 모델을 사용하면 API 요금이 발생할 수 있습니다.
+        </p>
+        <div class="buttons">
+          <button id="start" class="primary" disabled>
+            전체 30문장 실험 시작</button
+          ><button id="stop" disabled>현재 실험 중단</button
+          ><button id="resume" hidden>남은 시행 이어서 실행</button>
+        </div>
+        <div id="progressArea" aria-live="polite">
+          <p id="status">문장 목록과 환경을 불러오고 있습니다.</p>
+          <progress id="progress" value="0" max="1"></progress>
+        </div>
+        <div id="human" hidden>
+          <p id="humanTarget"></p>
+          <iframe id="runner" title="참가자 문장 입력 실험"></iframe>
+        </div>
+        <details>
+          <summary>실험 문장 30개와 음절 수 확인 / 문장셋 교체</summary>
+          <p class="muted">
+            사용자가 제공한 분류와 원문을 유지합니다. 실제 한글 음절 수는 공백을
+            빼고 다시 계산하며, 제공된 수와 다르면 별도로 표시합니다.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>묶음</th>
+                  <th>문장</th>
+                  <th>제공 음절</th>
+                  <th>계산 음절</th>
+                </tr>
+              </thead>
+              <tbody id="sentences"></tbody>
+            </table>
+          </div>
+          <label class="file"
+            >문장셋 JSON 불러오기<input
+              id="datasetFile"
+              type="file"
+              accept=".json" /></label
+          ><button id="datasetDownload">현재 문장셋 저장</button>
+        </details>
+      </section>
+      <section class="panel">
+        <div class="section-head">
+          <h2>02 결과 한눈에 보기</h2>
+          <label
+            >표시할 실험<select id="runFilter">
+              <option value="all">전체 실험</option>
+            </select></label
+          >
+        </div>
+        <div id="stats" class="stats"></div>
+        <p id="interpretation" class="notice">
+          아직 실제 기록이 없습니다. 실험을 실행하면 결과가 표시됩니다.
+        </p>
+        <div class="charts">
+          <div>
+            <h3 id="accuracyTitle">자동 평가: 정답 후보 포함률 Hit@3</h3>
+            <div id="accuracyChart"></div>
+          </div>
+          <div>
+            <h3 id="timeTitle">자동 평가: 정상 응답 P50 (초)</h3>
+            <div id="timeChart"></div>
+          </div>
+        </div>
+        <p class="muted">
+          막대에 시행 수 n을 표시합니다. 오류·취소·시간초과도 정확도 분모에
+          포함합니다. 참가자의 성공 시간은 정확히 완료한 시행만의 중앙값입니다.
+          이 화면은 기술통계이며 통계적 유의성을 자동 주장하지 않습니다.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>종류 / 조건</th>
+                <th>길이</th>
+                <th>시행 n</th>
+                <th>오류 / 중단 / 초과</th>
+                <th>Hit@1</th>
+                <th>Hit@3</th>
+                <th>MRR</th>
+                <th>정확 완료율</th>
+                <th>P50 / P95 초</th>
+                <th>성공 시간 초 / 선택 수</th>
+                <th>CER</th>
+              </tr>
+            </thead>
+            <tbody id="summary"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="section-head">
+          <h2>03 원자료와 보고서</h2>
+          <div class="buttons">
+            <button id="excel" class="primary">엑셀 결과 다운로드</button
+            ><button id="backup">원자료 JSON 저장</button
+            ><button id="graphs">그래프 SVG 저장</button
+            ><button id="print">보고서 인쇄 / PDF</button>
+          </div>
+        </div>
+        <p class="muted">
+          엑셀에는 원자료·조건별 요약·참가자별 요약·후보·선택
+          기록·30문장·설정·지표 정의가 포함됩니다. 결과는 이 브라우저에
+          저장됩니다. 다른 기기로 옮기기 전 JSON도 저장해주세요.
+        </p>
+        <label class="file"
+          >이전 원자료 JSON 불러오기<input
+            id="importFile"
+            type="file"
+            accept=".json"
+        /></label>
+        <div class="table-wrap raw">
+          <table>
+            <thead>
+              <tr>
+                <th>순번 / 참가자</th>
+                <th>조건 / 길이</th>
+                <th>목표 문장</th>
+                <th>후보 또는 입력 결과</th>
+                <th>상태</th>
+                <th>경과 초</th>
+                <th>정답 순위 / 선택 수</th>
+              </tr>
+            </thead>
+            <tbody id="raw"></tbody>
+          </table>
+        </div>
+      </section>
+      <footer>
+        자동 추천 결과와 참가자 결과는 서로 다른 지표입니다. 원본 문장·시행
+        상태·모델 버전과 설정을 보존해 보고서에서 실험 범위를 설명해주세요.
+      </footer>
+    </main>
+  </body>
+</html>

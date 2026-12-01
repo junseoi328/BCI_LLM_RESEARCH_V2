@@ -1263,5 +1263,20 @@
       render();
       candidates([]);
     </script>
+    <script>
+      if (new URLSearchParams(location.search).has('experiment')) {
+        document.getElementById('start').disabled = true;
+        const coreScript = document.createElement('script');
+        coreScript.src = '/speller/experiment/core.js';
+        coreScript.onload = () => {
+          const adapter = document.createElement('script');
+          adapter.src = '/speller/experiment/managed.js';
+          adapter.onerror = () => document.getElementById('status').textContent = '실험 모듈을 불러오지 못했습니다. 상위 화면에서 다시 열어주세요.';
+          document.body.append(adapter);
+        };
+        coreScript.onerror = () => document.getElementById('status').textContent = '실험 모듈을 불러오지 못했습니다. 상위 화면에서 다시 열어주세요.';
+        document.body.append(coreScript);
+      }
+    </script>
   </body>
 </html>
