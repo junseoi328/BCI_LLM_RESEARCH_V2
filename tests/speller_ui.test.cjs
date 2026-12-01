@@ -1348,3 +1348,24 @@ test('Login gate: sign up, talk, switch, log in again and the person resumes wit
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
+
+test('문장 통계: 첫 입력부터 시간·입력 횟수를 상단에 보이고 완료하면 확정 값으로 고정', {timeout:60000}, async()=>{
+  const browser=await launch();
+  try{
+    const page=await browser.newPage({viewport:{width:1366,height:768}});
+    await page.route('**/*',r=>r.fulfill(new URL(r.request().url()).pathname==='/speller'
+      ? {contentType:'text/html',body:HTML()} : {json:{status:'healthy'}}));
+    await page.goto('http://bci.test/speller');
+    await page.evaluate(()=>{state.partner='family';state.situation='general';showView('speller');});
+    assert.equal(await page.locator('#sentStat').isHidden(),true);
+    await page.evaluate(()=>{loopFinish({key:'ㅁ'});loopFinish({key:'ㅜ'});state.committed='물';});
+    assert.match(await page.locator('#sentStatText').textContent(),/^⏱ [\d.]+초 · 입력 2회$/);
+    await page.evaluate(()=>finishSentence());
+    const done=await page.locator('#sentStatText').textContent();
+    assert.match(done,/^완료 [\d.]+초 · 입력 2회$/);
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('#sentStatText').textContent(),done,'완료 뒤에는 값이 변하지 않음');
+    await page.evaluate(()=>loopFinish({key:'ㄱ'}));
+    assert.match(await page.locator('#sentStatText').textContent(),/입력 1회$/,'다음 문장은 새로 센다');
+  }finally{await browser.close();}
+});

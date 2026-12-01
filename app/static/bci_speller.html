@@ -1125,6 +1125,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <nav class="top-tools" aria-label="화면 도구">
     <button class="btn tool-btn" id="btnLargeText" aria-pressed="false" hidden>가 큰 글씨</button>
     <button class="btn tool-btn" id="btnGuide" aria-haspopup="dialog" hidden>사용 설명서</button>
+    <div class="health" id="sentStat" hidden aria-live="off"><span id="sentStatText"></span></div>
     <div class="health" id="health"><span class="dot"></span><span id="healthText">연결 확인 중</span></div>
   </nav>
 </div>
@@ -1212,7 +1213,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.26.1</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.26.2</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1463,7 +1464,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.26.1</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.26.2</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2300,7 +2301,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.26.1",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.26.2",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 function saveDraft(){
   try{ sessionStorage.setItem("bci_draft_v1", JSON.stringify({
@@ -2381,7 +2382,23 @@ function loopStageText(){
   el("t3").textContent=fmtMs(loop.decodeMs);
   el("t4").textContent=fmtMs(loop.refreshMs);
 }
+/* 문장 통계: 첫 입력부터 지금(또는 문장 완료)까지 걸린 시간과 입력(선택) 횟수를 상단에 표시 */
+const sentStat={t0:0,n:0,iv:0,quiet:/[?&]exp=1/.test(location.search)};   // 실험 모드에서는 참가자에게 보이지 않게
+function sentStatShow(done){
+  if(sentStat.quiet||!sentStat.t0) return;
+  const sec=((done||performance.now())-sentStat.t0)/1000;
+  el("sentStat").hidden=false; el("sentStatText").textContent=(done?"완료 ":"⏱ ")+sec.toFixed(1)+"초 · 입력 "+sentStat.n+"회";
+}
+function sentStatTick(){
+  if(sentStat.quiet) return;
+  if(!sentStat.t0){ sentStat.t0=performance.now(); sentStat.n=0; clearInterval(sentStat.iv); sentStat.iv=setInterval(()=>sentStatShow(),200); }
+  sentStat.n++; sentStatShow();
+}
+function sentStatDone(){
+  if(!sentStat.t0) return; clearInterval(sentStat.iv); sentStatShow(performance.now()); sentStat.t0=0;
+}
 function loopFinish(extra){
+  sentStatTick();
   // ④ 후보 갱신 종료 → 한 번의 선택이 끝났다. 기록하고 다시 ①로.
   loop.refreshMs = loop.refreshAt!=null ? performance.now()-loop.refreshAt : 0;
   const total = loop.decisionMs + loop.stimMs + loop.decodeMs + loop.refreshMs;
@@ -3173,6 +3190,7 @@ function finishSentence(){
   if(commitBusy) return;
   if(state.initials){ announce("작성 중인 글자를 후보에서 고른 뒤 문장을 완료해주세요."); return; }
   if(!state.committed.trim()) return;
+  sentStatDone();
   rememberUndo(); cancelPending(); endMine();
   state.committed=""; state.lastWord=""; state.lastWord2=""; state.sessionId=null;
   markContextDirty(); clearRecoveryState(); renderBuffer(); renderChat();
