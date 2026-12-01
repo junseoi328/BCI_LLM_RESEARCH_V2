@@ -113,3 +113,17 @@ def test_form_post_download_for_safari(client):
     assert r.status_code == 200 and "attachment" in r.headers["content-disposition"] and r.content.startswith(b"\xef\xbb\xbf")
     assert client.post("/experiment/api/admin/download/raw.json", content="token=secret", headers=hdr).json()["session"]
     assert client.post("/experiment/api/admin/download/evil.csv", content="token=secret", headers=hdr).status_code == 404
+
+
+def test_free_intent_and_ssvep_block_summary(tmp_path):
+    st = ex.Store(path=str(tmp_path / "t.db"))
+    def put(kind, uid, d, p="P1"):
+        st.put(kind, uid, p, "s", 1.0, d)
+    put("session", "session-s", {"exp_type": "free"})
+    base = dict(condition="C", mode="main", status="completed", t_start_ms=0, t_end_ms=5000, sentence_id="f01")
+    put("trial", "trial-s-a", {**base, "trial_id": "a", "exp_type": "free", "block": "", "target": "", "intent": "물 주세요", "output": "물 주세요", "satisfaction": 6, "fidelity": "same"})
+    put("trial", "trial-s-b", {**base, "trial_id": "b", "exp_type": "ssvep", "block": "1000ms/80%", "target": "물 주세요", "output": "물 주세요", "sim_selection_ms": 1000, "sim_accuracy": 0.8})
+    s = ex.summary(st)
+    bb = {(r["exp_type"], r["block"]): r for r in s["by_block"]}
+    assert bb[("free", "")]["cer"] == 0 and bb[("free", "")]["bigram_dice"] == 1 and bb[("free", "")]["satisfaction"] == 6   # 의도가 기준
+    assert ("ssvep", "1000ms/80%") in bb and all(r["exp_type"] != "fixed" for r in s["by_block"])

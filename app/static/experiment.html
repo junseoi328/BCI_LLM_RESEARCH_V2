@@ -20,17 +20,20 @@ button.ghost{background:transparent;color:var(--g)}button.danger{border-color:va
 <script>
 "use strict";
 const now=()=>performance.timeOrigin+performance.now();   // 시간 측정: performance.now() 기반(iframe 과 원점을 맞춘 절대 시각)
-/* 실험 컨트롤러. 목표 문장·정답은 여기에만 있고 /speller(iframe)에는 전달하지 않는다.
-   모든 시간은 performance.now(). 기록은 localStorage 큐에 먼저 쌓고 서버로 올린다(새로고침·오프라인에도 안 잃음, uid 로 중복 방지). */
+/* 실험 컨트롤러. 목표 문장·의도는 여기에만 있고 /speller(iframe)에는 전달하지 않는다.
+   기록은 localStorage 큐에 먼저 쌓고 서버로 올린다(새로고침·오프라인에도 안 잃음, uid 로 중복 방지). */
 const $=s=>document.querySelector(s), app=$("#app");
-const COND={A:"Auto Toggle",B:"Initial-Consonant LLM",C:"Advanced Hybrid"};
+const COND={A:"Auto Toggle",B:"Initial-Consonant LLM",C:"Advanced Hybrid",D:"Full Keyboard (쌩 입력)"};
+const GUIDE={A:"자음 → 모음 → (받침) 순서로 한 글자씩 완성합니다. 후보는 나오지 않습니다.",B:"초성을 입력하면 LLM이 문장 후보를 보여 줍니다. 후보 번호를 골라 확정합니다.",C:"초성 입력·부분 음절·문맥 추천 등 모든 기능을 쓸 수 있습니다.",D:"두벌식 자판에서 자음·모음을 하나씩 모두 직접 칩니다. 후보는 없고 화면의 글자가 곧 출력입니다."};
+const TYPES={fixed:"실험 1 · 조건 비교(주어진 문장)",ssvep:"실험 2 · SSVEP 영향(선택 시간·정확도 수준별)",free:"실험 3 · 상황만 주고 자유 발화"};
 const SURVEY=[["ease","사용하기 쉬웠다"],["speed","입력 속도가 만족스러웠다"],["help","추천(후보)이 도움이 되었다"],["error","오류를 고치기 쉬웠다"],["fatigue","피로하거나 힘들었다"],["workload","정신적 부담이 컸다"],["reuse","다시 사용하고 싶다"]];
-const PERMS=["ABC","ACB","BAC","BCA","CAB","CBA"], SETS=["set1","set2","set3"];
+const SETS=["set1","set2","set3","set4"];
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let S=LS.get("exp_state",null), SENT=null, HEALTH={}, Q=LS.get("exp_queue",[]), cur=null, timerId=0, flushing=false;
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ver=()=>({model_version:HEALTH.generator_model,prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`});
 
 /* ---------- 저장 큐 ---------- */
 function rec(kind,uidv,data){ Q.push({kind,uid:uidv,participant_id:S.participant,session_id:S.session,ts:Date.now()/1000,data}); LS.set("exp_queue",Q); }
@@ -39,117 +42,164 @@ async function flush(){
   try{
     const batch=Q.slice(0,200);
     const r=await fetch("/experiment/api/records",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({records:batch})});
-    if(r.ok){ Q=Q.slice(batch.length); LS.set("exp_queue",Q); } else if(r.status===422||r.status===413){ Q=Q.slice(batch.length); LS.set("exp_queue",Q); console.error("기록 거부",await r.text()); }
+    if(r.ok||r.status===422||r.status===413){ Q=Q.slice(batch.length); LS.set("exp_queue",Q); if(!r.ok) console.error("기록 거부",await r.text()); }
   }catch(e){ /* 오프라인: 큐에 남겨 두고 다음 주기에 다시 */ }
   flushing=false; $("#qn")&&($("#qn").textContent=Q.length?`전송 대기 ${Q.length}건`:"저장됨");
-  if(Q.length>0&&Q.length>=200) flush();
 }
-setInterval(flush,2000); addEventListener("beforeunload",()=>{ if(Q.length) navigator.sendBeacon&&navigator.sendBeacon("/experiment/api/records",new Blob([JSON.stringify({records:Q.slice(0,200)})],{type:"application/json"})); });
+setInterval(flush,2000); addEventListener("beforeunload",()=>{ if(Q.length&&navigator.sendBeacon) navigator.sendBeacon("/experiment/api/records",new Blob([JSON.stringify({records:Q.slice(0,200)})],{type:"application/json"})); });
 
 /* ---------- 계획 ---------- */
-function makePlan(order,rot,nPractice){
-  const plan=[];
-  order.split("").forEach((c,i)=>{
-    const set=SETS[(rot+i)%3];
-    plan.push({type:"intro",cond:c,set});
-    SENT.practice.slice(0,nPractice).forEach((s,k)=>plan.push({type:"trial",cond:c,mode:"practice",set:"practice",s,n:k+1}));
-    SENT.sets[set].forEach((s,k)=>plan.push({type:"trial",cond:c,mode:"main",set,s,n:k+1}));
+// 조건 순서 교차: 짝수 개면 균형 라틴 방격(앞뒤 순서 효과 상쇄), 홀수 개(2·3)는 모든 순열
+function orders(items){
+  const n=items.length; if(n<2) return [items];
+  if(n%2===0){
+    const sq=Array.from({length:n},(_,j)=>j===0?0:j%2===1?(j+1)/2:n-j/2);
+    return Array.from({length:n},(_,i)=>sq.map(x=>items[(x+i)%n])); }
+  const out=[]; const rec=(a,r)=>{ if(!r.length){out.push(a);return} r.forEach((x,i)=>rec([...a,x],[...r.slice(0,i),...r.slice(i+1)])) }; rec([],items); return out;
+}
+const T=(cond,mode,s,n,set,extra)=>({type:"trial",cond,mode,s,n,set,etype:S.etype,block:"",...extra});
+function makePlan(){
+  const {etype,conds,nMain,nPr,h}=S, rot=Math.floor(h/7)%4, plan=[];
+  const ord=orders(conds)[h%orders(conds).length]; S.order=ord.join("");
+  if(etype==="ssvep"){
+    const c=conds[0], lv=S.levels, lo=orders(lv.map((_,i)=>i))[h%orders(lv.map((_,i)=>i)).length];
+    plan.push({type:"intro",cond:c});
+    SENT.practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"practice",{sim:lv[lo[0]],block:"practice"})));
+    lo.forEach((li,k)=>{ const L=lv[li], label=`${L.selectionMs}ms/${Math.round(L.accuracy*100)}%`;
+      plan.push({type:"intro",cond:c,block:label,sim:L});
+      SENT.sets[SETS[(rot+k)%4]].slice(0,nMain).forEach((s,i)=>plan.push(T(c,"main",s,i+1,SETS[(rot+k)%4],{sim:L,block:label})));
+      plan.push({type:"survey",cond:c,block:label}); });
+    return plan;
+  }
+  ord.forEach((c,i)=>{
+    plan.push({type:"intro",cond:c});
+    if(etype==="fixed"){
+      SENT.practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"practice")));
+      const set=SETS[(rot+i)%4]; SENT.sets[set].slice(0,nMain).forEach((s,k)=>plan.push(T(c,"main",s,k+1,set)));
+    } else {
+      SENT.free_practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"free_practice")));
+      for(let k=0;k<nMain;k++){ const s=SENT.free[(rot*2+i*nMain+k)%SENT.free.length]; plan.push(T(c,"main",s,k+1,"free")); }
+    }
     plan.push({type:"survey",cond:c},{type:"rest",cond:c});
   });
   return plan;
 }
 const mainTotal=()=>S.plan.filter(p=>p.type==="trial"&&p.mode==="main").length;
+const simOf=it=>({...S.sim,...(it.sim||{})});
 
 /* ---------- 화면 ---------- */
 function setup(){
-  const old=S&&S.idx<S.plan.length;
-  app.innerHTML=`<div class="card"><h1>이심전심 연구 실험</h1><p class="sub">참가자는 익명 ID로만 식별합니다. 목표 문장은 추천 엔진에 전달되지 않습니다.</p>
+  const old=S&&S.plan&&S.idx<S.plan.length;
+  app.innerHTML=`<div class="card"><h1>이심전심 연구 실험</h1><p class="sub">참가자는 익명 ID로만 식별합니다. 목표 문장·의도는 추천 엔진에 전달되지 않습니다.</p>
   ${old?`<p class="warn">진행 중이던 실험이 있습니다(${esc(S.participant)}, ${S.idx}/${S.plan.length}).</p><div class="actions"><button id="resume">이어서 하기</button><button class="ghost" id="fresh">새 참가자</button></div><hr>`:""}
   <div class="row"><div><label>Participant ID</label><input id="pid" placeholder="예: P01" maxlength="40"></div>
-  <div><label>조건 순서(교차 배정)</label><select id="order"><option value="">ID로 자동 배정</option>${PERMS.map(p=>`<option>${p}</option>`).join("")}</select></div></div>
-  <h2 style="margin-top:18px">Pseudo-online 설정 (모든 조건 공통)</h2>
+  <div><label>실험 유형</label><select id="etype">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
+  <label>조건 (실험 2는 첫 번째로 체크한 하나만 사용)</label><div class="likert" id="conds">${Object.entries(COND).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${k==="D"&&false?"":"checked"}>${k} ${v}</label>`).join("")}</div>
+  <div class="row"><div><label>본 실험 문장 수(조건/블록당)</label><input id="nmain" type="number" value="6" min="1" max="6"></div><div><label>연습 문장 수</label><input id="npr" type="number" value="2" min="0" max="3"></div>
+  <div><label>문장당 제한 시간(초)</label><input id="limit" type="number" value="180" min="20"></div></div>
+  <h2 style="margin-top:18px">Pseudo-online 설정</h2>
   <div class="row"><div><label>판독 정확도</label><select id="acc"><option value="1">100%</option><option value="0.9" selected>90%</option><option value="0.8">80%</option></select></div>
   <div><label>선택 시간(ms)</label><input id="selms" type="number" value="1000" min="0" max="6000" step="100"></div>
   <div><label>난수 시드</label><input id="seed" value="2026"></div>
-  <div><label>오류 모델</label><select id="errm"><option value="neighbour">인접 키(SSVEP 이웃 혼동)</option><option value="uniform">무작위 다른 키</option></select></div>
-  <div><label>문장당 제한 시간(초)</label><input id="limit" type="number" value="180" min="20"></div>
-  <div><label>연습 문장 수(조건당)</label><input id="npr" type="number" value="2" min="0" max="3"></div></div>
+  <div><label>오류 모델</label><select id="errm"><option value="neighbour">인접 키(SSVEP 이웃 혼동)</option><option value="uniform">무작위 다른 키</option></select></div></div>
+  <div id="lvbox" hidden><label>실험 2 수준 목록 — 선택시간(ms):정확도, 쉼표로 구분 (정확도 1 = 100%)</label><input id="lv" value="0:1,1000:1,2000:1,1000:0.8"><p class="sub">0ms는 점멸 없이 즉시 판독(사람 속도 기준), 같은 정확도에서 시간만 바꾸면 대기·점멸의 영향이, 같은 시간에서 정확도만 바꾸면 오판독의 영향이 분리됩니다.</p></div>
   <p class="warn" id="err"></p><div class="actions"><button id="go">실험 시작</button><a href="/experiment/admin" style="margin-left:auto">관리자 대시보드</a></div></div>`;
-  if(old){ $("#resume").onclick=()=>{ S.idx=S.idx; next(true); }; $("#fresh").onclick=()=>{ S=null; LS.set("exp_state",null); setup(); }; }
+  $("#etype").onchange=()=>{ const t=$("#etype").value; $("#lvbox").hidden=t!=="ssvep"; $("#nmain").value=t==="ssvep"?3:t==="free"?4:6; };
+  if(old){ $("#resume").onclick=()=>next(true); $("#fresh").onclick=()=>{ S=null; LS.set("exp_state",null); setup(); }; }
   $("#go").onclick=()=>{
     const pid=$("#pid").value.trim(); if(!/^[A-Za-z0-9_.-]{1,40}$/.test(pid)){ $("#err").textContent="ID는 영문·숫자·_.- 만(최대 40자) 가능합니다"; return; }
-    const h=hash(pid), order=$("#order").value||PERMS[h%6], rot=Math.floor(h/6)%3;
-    S={participant:pid,session:pid+"-"+uid(),order,rot,plan:null,idx:0,
+    const etype=$("#etype").value; let conds=[...document.querySelectorAll("#conds input:checked")].map(i=>i.value);
+    if(!conds.length){ $("#err").textContent="조건을 하나 이상 고르세요"; return; }
+    let levels=null;
+    if(etype==="ssvep"){ conds=[conds[0]]; levels=$("#lv").value.split(",").map(x=>x.trim().split(":")).map(([a,b])=>({selectionMs:+a,accuracy:+b})).filter(l=>l.selectionMs>=0&&l.accuracy>0&&l.accuracy<=1);
+      if(levels.length<2){ $("#err").textContent="수준을 2개 이상 입력하세요(예: 0:1,1000:1)"; return; } }
+    S={participant:pid,session:pid+"-"+uid(),etype,conds,levels,nMain:+$("#nmain").value,nPr:+$("#npr").value,h:hash(pid),plan:null,idx:0,
        sim:{accuracy:+$("#acc").value,selectionMs:+$("#selms").value,seed:$("#seed").value,errModel:$("#errm").value},limit:+$("#limit").value,attempt:{}};
-    S.plan=makePlan(order,rot,+$("#npr").value); LS.set("exp_state",S);
-    rec("session","session-"+S.session,{order,rot,sets:SETS.map((s,i)=>s),sim:S.sim,limit:S.limit,model_version:HEALTH.generator_model,prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`,release:HEALTH.release,sentence_version:SENT.version,ua:navigator.userAgent});
+    S.plan=makePlan(); LS.set("exp_state",S);
+    rec("session","session-"+S.session,{exp_type:etype,order:S.order,conds,levels,n_main:S.nMain,sim:S.sim,limit:S.limit,...ver(),release:HEALTH.release,sentence_version:SENT.version,ua:navigator.userAgent});
     next();
   };
 }
-function next(resumed){
+function next(){
   if(S.idx>=S.plan.length){ done(); return; }
   const it=S.plan[S.idx]; LS.set("exp_state",S);
   if(it.type==="intro") return intro(it); if(it.type==="survey") return survey(it); if(it.type==="rest") return rest(it);
   trial(it);
 }
-function head(it){ const n=S.plan.slice(0,S.idx).filter(p=>p.type==="trial"&&p.mode==="main").length; return `<div class="actions"><span class="badge">조건 ${S.order.indexOf(it.cond)+1}/3 · ${it.cond} ${COND[it.cond]}</span><span class="sub">전체 ${n}/${mainTotal()} 문장</span><span id="qn" class="sub" style="margin-left:auto"></span></div><div class="bar"><i style="width:${100*n/mainTotal()}%"></i></div>`; }
-const GUIDE={A:"자음 → 모음 → (받침) 순서로 한 글자씩 완성합니다. 후보는 나오지 않습니다.",B:"초성을 입력하면 LLM이 문장 후보를 보여 줍니다. 후보 번호를 골라 확정합니다.",C:"초성 입력·부분 음절·문맥 추천 등 모든 기능을 쓸 수 있습니다."};
-function intro(it){ app.innerHTML=`<div class="card">${head(it)}<h2 style="margin-top:14px">조건 ${it.cond}: ${COND[it.cond]}</h2><p>${GUIDE[it.cond]}</p><p class="sub">먼저 연습 문장, 이어서 본 실험 문장을 입력합니다. 문장을 다 만들면 ‘문장 확정’(Enter)을 누르세요. 제한 시간은 ${S.limit}초입니다.</p><button id="ok">시작</button></div>`; $("#ok").onclick=()=>{S.idx++;next()}; }
+function head(it){ const n=S.plan.slice(0,S.idx).filter(p=>p.type==="trial"&&p.mode==="main").length; const pos=S.etype==="ssvep"?"":`조건 ${S.order.indexOf(it.cond)+1}/${S.conds.length} · `;
+  return `<div class="actions"><span class="badge">${pos}${it.cond} ${COND[it.cond]}${it.block&&it.block!=="practice"?" · "+esc(it.block):""}</span><span class="sub">전체 ${n}/${mainTotal()} 문장</span><span id="qn" class="sub" style="margin-left:auto"></span></div><div class="bar"><i style="width:${100*n/mainTotal()}%"></i></div>`; }
+function intro(it){
+  const t=S.etype, extra=t==="free"?"<p>화면에 상황이 주어집니다. 하고 싶은 말을 먼저 실험자에게 말한 뒤, 그 말을 입력하세요.</p>":t==="ssvep"&&it.block?`<p>이 블록의 설정: 선택 시간 <b>${it.sim.selectionMs}ms</b>, 판독 정확도 <b>${Math.round(it.sim.accuracy*100)}%</b></p>`:"";
+  app.innerHTML=`<div class="card">${head(it)}<h2 style="margin-top:14px">${it.block?"블록 시작":"조건 "+it.cond+": "+COND[it.cond]}</h2><p>${GUIDE[it.cond]}</p>${extra}<p class="sub">문장을 다 만들면 ‘문장 확정’(Enter)을 누르세요. 제한 시간은 ${S.limit}초입니다.</p><button id="ok">시작</button></div>`; $("#ok").onclick=()=>{S.idx++;next()}; }
 function rest(it){ app.innerHTML=`<div class="card">${head(it)}<h2>휴식</h2><p>충분히 쉬고 준비되면 계속하세요.</p><button id="ok">계속</button></div>`; $("#ok").onclick=()=>{S.idx++;next()}; }
 function survey(it){
-  app.innerHTML=`<div class="card">${head(it)}<h2 style="margin-top:14px">조건 ${it.cond} 설문 (1=전혀 아니다 … 7=매우 그렇다)</h2>${SURVEY.map(([k,q])=>`<label>${q}</label><div class="likert">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join("")}</div>`).join("")}<label>자유 의견</label><textarea id="cm" rows="2"></textarea><p class="warn" id="err"></p><button id="ok">제출</button></div>`;
+  app.innerHTML=`<div class="card">${head(it)}<h2 style="margin-top:14px">${it.block?"블록 "+esc(it.block):"조건 "+it.cond} 설문 (1=전혀 아니다 … 7=매우 그렇다)</h2>${SURVEY.map(([k,q])=>`<label>${q}</label><div class="likert">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="${k}" value="${n}">${n}</label>`).join("")}</div>`).join("")}<label>자유 의견</label><textarea id="cm" rows="2"></textarea><p class="warn" id="err"></p><button id="ok">제출</button></div>`;
   $("#ok").onclick=()=>{ const a={}; for(const [k] of SURVEY){ const c=document.querySelector(`input[name=${k}]:checked`); if(!c){ $("#err").textContent="모든 문항에 답해 주세요"; return; } a[k]=+c.value; } a.comment=$("#cm").value;
-    rec("survey","survey-"+S.session+"-"+it.cond,{condition:it.cond,answers:a}); flush(); S.idx++; next(); };
+    rec("survey","survey-"+S.session+"-"+it.cond+"-"+(it.block||""),{condition:it.cond,block:it.block||"",answers:a}); flush(); S.idx++; next(); };
 }
 function done(){ app.innerHTML=`<div class="card"><h2>실험이 끝났습니다. 감사합니다.</h2><p class="sub" id="qn"></p><button class="ghost" id="again">새 참가자</button></div>`; flush(); $("#again").onclick=()=>{S=null;LS.set("exp_state",null);setup()}; }
 
 /* ---------- 시행 ---------- */
-function trial(it){
-  const key=it.cond+it.mode+it.n, att=S.attempt[key]=(S.attempt[key]||0)+1;   // 새로고침으로 다시 시작하면 시도 번호만 올린다
-  const tid=`${it.cond}-${it.mode[0]}${it.n}`+(att>1?`-r${att-1}`:"");
-  cur={it,tid,ready:false,done:false,cs:0,t0:null,tag:{condition:it.cond,trial_id:tid,sentence_id:it.s.id}};
-  app.innerHTML=`<div class="card">${head(it)}<div class="actions" style="margin-top:10px"><span class="badge">${it.mode==="practice"?"연습":"본 실험"} ${it.n}</span><span class="sub">${esc(partnerL(it.s.partner))} · ${esc(sitL(it.s.situation))}</span><span class="timer" id="tm">0.0s</span></div>
-  <div class="target" id="tg">${esc(it.s.text)}</div><div class="actions"><button id="cf" disabled>문장 확정 (Enter)</button><button class="danger" id="ab" disabled>중도 종료</button><span class="sub">확정 전에 ✓ 로 입력을 마쳐 두세요.</span></div></div>
-  <div class="stage"><iframe id="fr" title="speller"></iframe></div>`;
-  $("#cf").onclick=()=>finish("completed"); $("#ab").onclick=()=>finish("aborted");
-  S.running=tid; LS.set("exp_state",S);
-  $("#fr").src="/speller?exp=1";           // 시행마다 새 페이지: 조건 설정·난수를 깨끗이
-}
 const partnerL=v=>({family:"가족",caregiver:"보호자",medical_staff:"의료진",friend:"친구",other:"기타"}[v]||v);
 const sitL=v=>({general:"일반 대화",home:"집·일상",positioning:"자세·위치",meal:"식사·음료",pain:"통증·불편",schedule:"일정·약속",entertainment:"TV·음악",hospital:"병원",emergency:"긴급 도움"}[v]||v);
-function ev(type,extra){ if(!cur) return; const t=now(), sq=type==="trial_start"?0:1e6+(++cur.cs); rec("event",`${S.session}-${cur.tid}-c${sq}`,{...cur.tag,seq:sq,event_type:type,t_ms:t,elapsed_ms:cur.t0==null?0:t-cur.t0,iso_time:new Date().toISOString(),model_version:HEALTH.generator_model,prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`,...extra}); }
+function trial(it){
+  const key=it.cond+it.mode+it.n+(it.block||""), att=S.attempt[key]=(S.attempt[key]||0)+1;   // 새로고침으로 다시 시작하면 시도 번호만 올린다
+  const tid=`${it.cond}-${it.mode[0]}${it.n}`+(it.block&&it.block!=="practice"?"-"+it.block.replace(/[^0-9a-z]/gi,""):"")+(att>1?`-r${att-1}`:"");
+  const free=S.etype==="free";
+  cur={it,tid,ready:false,done:false,cs:0,t0:null,intent:"",tag:{condition:it.cond,trial_id:tid,sentence_id:it.s.id}};
+  app.innerHTML=`<div class="card">${head(it)}<div class="actions" style="margin-top:10px"><span class="badge">${it.mode==="practice"?"연습":"본 실험"} ${it.n}</span><span class="sub">${esc(partnerL(it.s.partner))} · ${esc(sitL(it.s.situation))}</span><span class="timer" id="tm">0.0s</span></div>
+  <div class="target" id="tg">${free?esc(it.s.prompt):esc(it.s.text)}</div>
+  ${free?`<div id="intentBox"><label>하려는 말 (참가자가 말한 내용을 실험자가 입력 — 시작하면 화면에서 사라집니다)</label><input id="intent" maxlength="120" autocomplete="off"><p class="warn" id="ierr"></p><button id="istart">입력 시작</button></div>`:""}
+  <div class="actions"><button id="cf" disabled>문장 확정 (Enter)</button><button class="danger" id="ab" disabled>중도 종료</button><span class="sub">확정 전에 입력을 마쳐 두세요.</span></div><div id="rate"></div></div>
+  <div class="stage"><iframe id="fr" title="speller" ${free?"":""}></iframe></div>`;
+  $("#cf").onclick=()=>finish("completed"); $("#ab").onclick=()=>finish("aborted");
+  S.running=tid; LS.set("exp_state",S);
+  const go=()=>{ $("#fr").src="/speller?exp=1"; };      // 시행마다 새 페이지: 조건 설정·난수를 깨끗이
+  if(free){ $("#fr").style.visibility="hidden"; $("#istart").onclick=()=>{ const v=$("#intent").value.trim(); if(!v){ $("#ierr").textContent="하려는 말을 입력하세요"; return; } cur.intent=v; $("#intentBox").hidden=true; $("#tg").textContent=it.s.prompt; $("#fr").style.visibility="visible"; go(); }; }
+  else go();
+}
+function ev(type,extra){ if(!cur) return; const t=now(), sq=type==="trial_start"?0:1e6+(++cur.cs); rec("event",`${S.session}-${cur.tid}-c${sq}`,{...cur.tag,seq:sq,event_type:type,t_ms:t,elapsed_ms:cur.t0==null?0:t-cur.t0,iso_time:new Date().toISOString(),...ver(),...extra}); }
 addEventListener("message",e=>{
   if(e.origin!==location.origin||!e.data||e.data.exp!==1||!cur||cur.done) return;
   const {kind,data}=e.data;
-  if(kind==="loaded"){ const c={...S.sim,cond:cur.it.cond,participant_id:S.participant,trial_id:cur.tid,partner:cur.it.s.partner,situation:cur.it.s.situation};
+  if(kind==="loaded"){ const c={...simOf(cur.it),cond:cur.it.cond,participant_id:S.participant,trial_id:cur.tid,partner:cur.it.s.partner,situation:cur.it.s.situation};
     $("#fr").contentWindow.postMessage({exp:1,type:"start",cfg:c},location.origin); }
   else if(kind==="ready"){ cur.ready=true; cur.t0=now(); $("#cf").disabled=false; $("#ab").disabled=false; ev("trial_start",{}); startTimer(); }
   else if(kind==="event"||kind==="prediction"){ if(!cur.ready) return; const k=kind==="event"?"e":"p";
-    const d={...cur.tag,...data,elapsed_ms:data.t_ms-cur.t0,iso_time:new Date().toISOString(),model_version:HEALTH.generator_model,prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`};
-    rec(kind,`${S.session}-${cur.tid}-${k}${data.seq}`,d); }
-  else if(kind==="output"&&cur.pendingFinish){ const f=cur.pendingFinish; cur.pendingFinish=null; commit(f,data.output); }
+    rec(kind,`${S.session}-${cur.tid}-${k}${data.seq}`,{...cur.tag,...data,elapsed_ms:data.t_ms-cur.t0,iso_time:new Date().toISOString(),...ver()}); }
+  else if(kind==="output"&&cur.pendingFinish){ const f=cur.pendingFinish; cur.pendingFinish=null; after(f,data.output); }
 });
 function startTimer(){ clearInterval(timerId); timerId=setInterval(()=>{ const el=(now()-cur.t0)/1000; $("#tm").textContent=el.toFixed(1)+"s / "+S.limit+"s"; if(el>=S.limit) finish("timeout"); },100); }
 function finish(status){
   if(!cur||!cur.ready||cur.done||cur.pendingFinish) return;
   clearInterval(timerId); cur.tEnd=now(); cur.pendingFinish=status; $("#cf").disabled=$("#ab").disabled=true;
   $("#fr").contentWindow.postMessage({exp:1,type:"output"},location.origin);
-  setTimeout(()=>{ if(cur&&cur.pendingFinish){ const f=cur.pendingFinish; cur.pendingFinish=null; commit(f,""); } },1500);   // iframe 이 답하지 않아도 시행은 저장한다
+  setTimeout(()=>{ if(cur&&cur.pendingFinish){ const f=cur.pendingFinish; cur.pendingFinish=null; after(f,""); } },1500);   // iframe 이 답하지 않아도 시행은 저장한다
 }
-function commit(status,output){
-  if(!cur||cur.done) return; cur.done=true; const it=cur.it, t1=cur.tEnd;
+function after(status,output){      // 실험 3: 문장을 확정했으면 입력 직후 본인 평가를 받는다(시간 측정에는 포함되지 않음)
+  if(S.etype!=="free"||status!=="completed"){ commit(status,output,{}); return; }
+  $("#rate").innerHTML=`<hr><h2>방금 입력한 문장: “${esc(output)}”</h2><p class="sub">하려던 말: ${esc(cur.intent)}</p>
+  <label>하려던 말이 그대로 나왔나요?</label><div class="likert">${[["same","그대로"],["similar","비슷하게"],["changed","달라짐"],["fail","원하는 말이 아님"]].map(([v,t])=>`<label><input type="radio" name="fid" value="${v}">${t}</label>`).join("")}</div>
+  <label>후보를 보고 말을 바꿨나요?</label><div class="likert"><label><input type="radio" name="chg" value="1">예</label><label><input type="radio" name="chg" value="0">아니오</label></div>
+  <label>만족도 (1~7)</label><div class="likert">${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="sat" value="${n}">${n}</label>`).join("")}</div><p class="warn" id="rerr"></p><button id="rok">저장</button>`;
+  $("#rok").onclick=()=>{ const g=n=>document.querySelector(`input[name=${n}]:checked`); if(!g("fid")||!g("chg")||!g("sat")){ $("#rerr").textContent="모두 답해 주세요"; return; }
+    commit(status,output,{fidelity:g("fid").value,changed:+g("chg").value,satisfaction:+g("sat").value}); };
+}
+function commit(status,output,rate){
+  if(!cur||cur.done) return; cur.done=true; const it=cur.it, t1=cur.tEnd, sim=simOf(it);
   ev(status==="completed"?"confirm":status==="timeout"?"timeout":"abort",{input_after:output});
   $("#fr").contentWindow.postMessage({exp:1,type:"stop"},location.origin);
-  rec("trial","trial-"+S.session+"-"+cur.tid,{...cur.tag,mode:it.mode,set_id:it.set,status,target:it.s.text,output,t_start_ms:cur.t0,t_end_ms:t1,limit_s:S.limit,partner:it.s.partner,situation:it.s.situation,
-    sim_accuracy:S.sim.accuracy,sim_selection_ms:S.sim.selectionMs,sim_seed:S.sim.seed,sim_error_model:S.sim.errModel,model_version:HEALTH.generator_model,prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`});
+  rec("trial","trial-"+S.session+"-"+cur.tid,{...cur.tag,exp_type:S.etype,block:it.block||"",mode:it.mode,set_id:it.set,status,target:S.etype==="free"?"":it.s.text,intent:cur.intent||"",situation_prompt:S.etype==="free"?it.s.prompt:"",output,
+    t_start_ms:cur.t0,t_end_ms:t1,limit_s:S.limit,partner:it.s.partner,situation:it.s.situation,...rate,
+    sim_accuracy:sim.accuracy,sim_selection_ms:sim.selectionMs,sim_seed:sim.seed,sim_error_model:sim.errModel,...ver()});
   S.running=null; S.idx++; LS.set("exp_state",S); flush(); cur=null; setTimeout(next,200);
 }
-addEventListener("keydown",e=>{ if(e.key==="Enter"&&cur&&cur.ready&&!cur.done&&e.target.tagName!=="TEXTAREA"){ e.preventDefault(); finish("completed"); } });
+addEventListener("keydown",e=>{ if(e.key==="Enter"&&cur&&cur.ready&&!cur.done&&!cur.pendingFinish&&!["TEXTAREA","INPUT"].includes(e.target.tagName)){ e.preventDefault(); finish("completed"); } });
 
 (async()=>{
   try{ SENT=await (await fetch("/experiment/sentences.json")).json(); HEALTH=await (await fetch("/health")).json(); }catch(e){ app.innerHTML="<div class='card warn'>서버에 연결할 수 없습니다.</div>"; return; }
   if(S&&S.running){ // 시행 도중 새로고침: 미완료 시행을 보존용으로 aborted 기록하고, 같은 문장을 새 시도로 다시 낸다
-    const it=S.plan[S.idx]; if(it&&it.type==="trial"){ rec("trial","trial-"+S.session+"-"+S.running+"-reload",{condition:it.cond,trial_id:S.running,sentence_id:it.s.id,mode:it.mode,set_id:it.set,status:"aborted",target:it.s.text,output:"",t_start_ms:null,t_end_ms:null,reload:true}); }
+    const it=S.plan[S.idx]; if(it&&it.type==="trial"){ rec("trial","trial-"+S.session+"-"+S.running+"-reload",{condition:it.cond,trial_id:S.running,sentence_id:it.s.id,exp_type:S.etype,block:it.block||"",mode:it.mode,set_id:it.set,status:"aborted",target:S.etype==="free"?"":it.s.text,output:"",t_start_ms:null,t_end_ms:null,reload:true}); }
     S.running=null; LS.set("exp_state",S); flush();
   }
   setup(); flush();

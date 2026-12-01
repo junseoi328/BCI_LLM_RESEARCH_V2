@@ -20,7 +20,7 @@ from statistics import mean
 
 KINDS = ("event", "prediction", "trial", "survey", "session")
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
-BASELINE_COND = "A"
+BASELINE_COND = "D"   # 쌩으로 입력(없으면 A)
 
 
 # ---------------------------------------------------------------- 정규화·지표
@@ -51,6 +51,22 @@ def jamo_count(s: str) -> int:
         elif not unicodedata.category(c).startswith("P"):
             n += 1
     return n
+
+
+def bigram_dice(a: str, b: str) -> float | None:
+    """글자 2-gram Dice 유사도(0~1). 자유 발화에서 의도한 말과 결과가 얼마나 비슷한지(같은 뜻의 다른 표현 일부 허용)."""
+    a, b = norm(a), norm(b)
+    if not a or not b:
+        return None
+    ga = [a[i:i + 2] for i in range(len(a) - 1)] or [a]
+    gb = [b[i:i + 2] for i in range(len(b) - 1)] or [b]
+    left = list(gb)
+    hit = 0
+    for g in ga:
+        if g in left:
+            left.remove(g)
+            hit += 1
+    return round(2 * hit / (len(ga) + len(gb)), 4)
 
 
 def topk_hits(preds: list[dict], target: str) -> dict:
@@ -98,6 +114,7 @@ def trial_metrics(trial: dict, events: list[dict], preds: list[dict]) -> dict:
         "misdecodes": sum(1 for e in sel if e.get("misdecode")),
         "llm_latency_ms": round(mean(lat), 1) if lat else None,
         "ksr_theory": round(1 - k / base, 4) if base and exact else None,   # 성공(정확히 일치)한 시행만: 오류 없는 Auto Toggle 대비 키 절감
+        "bigram_dice": bigram_dice(trial.get("target", ""), trial.get("output", "")),
         **topk_hits(preds, trial.get("target", "")),
     }
 
@@ -155,11 +172,14 @@ def results(st: Store) -> list[dict]:
     out = []
     for t in st.rows("trial"):
         key = (t["session_id"], t.get("trial_id"))
+        if not t.get("target") and t.get("intent"):
+            t = {**t, "target": t["intent"]}          # 실험 3: 참가자가 입력 전에 밝힌 의도가 기준
         out.append({**t, **trial_metrics(t, ev[key], pr[key])})
     # KSR(관측): 같은 문장을 baseline 조건(Auto Toggle)에서 본 실험으로 친 평균 선택 수 대비 절감
     base = defaultdict(list)
+    bc = BASELINE_COND if any(r.get("condition") == BASELINE_COND for r in out) else "A"
     for r in out:
-        if r.get("condition") == BASELINE_COND and r.get("mode") == "main" and r.get("success"):
+        if r.get("exp_type", "fixed") == "fixed" and r.get("condition") == bc and r.get("mode") == "main" and r.get("success"):
             base[r.get("sentence_id")].append(r["selections"])
     for r in out:
         b = base.get(r.get("sentence_id"))
@@ -177,7 +197,7 @@ COLS = {
     "experiment_results": ["participant_id", "session_id", "condition", "trial_id", "sentence_id", "mode", "status", "set_id", "target",
                            "output", "target_len", "output_len", "selections", "completion_ms", "total_ms", "ocm", "kspc", "cer",
                            "exact", "success", "corrections", "misdecodes", "n_predictions", "top1", "top3", "top5", "llm_latency_ms",
-                           "ksr_theory", "ksr_vs_baseline", "sim_accuracy", "sim_selection_ms", "sim_seed", "sim_error_model", "uid"],
+                           "ksr_theory", "ksr_vs_baseline", "exp_type", "block", "intent", "fidelity", "changed", "satisfaction", "bigram_dice", "sim_accuracy", "sim_selection_ms", "sim_seed", "sim_error_model", "uid"],
 }
 
 
@@ -225,8 +245,16 @@ def _hit_rank(p: dict, target: str):
     return next((i for i, c in enumerate(p.get("candidates") or [], 1) if norm(c) and rest.startswith(norm(c))), None)
 
 
+def _group(rows, key):
+    g = defaultdict(list)
+    for r in rows:
+        g[key(r)].append(r)
+    return g
+
+
 def summary(st: Store) -> dict:
-    res = [r for r in results(st) if r.get("mode") == "main"]
+    allres = [r for r in results(st) if r.get("mode") == "main"]
+    res = [r for r in allres if r.get("exp_type", "fixed") == "fixed"]      # 조건 비교는 실험 1(고정 문장)만
     by = defaultdict(list)
     for r in res:
         by[r["condition"]].append(r)
@@ -234,12 +262,14 @@ def summary(st: Store) -> dict:
     keys = ["selections", "completion_ms", "ocm", "kspc", "cer", "success", "corrections", "top1", "top3", "top5", "llm_latency_ms", "ksr_theory", "ksr_vs_baseline"]
     people = {s["participant_id"] for s in st.rows("session")}
     done = defaultdict(set)
-    for r in res:
+    for r in allres:
         done[r["participant_id"]].add(r["condition"])
     return {
-        "participants": len(people), "completed_all_conditions": sum(1 for p, c in done.items() if len(c) >= 3),
-        "trials": len(res), "timeouts": sum(1 for r in res if r.get("status") == "timeout"), "aborted": sum(1 for r in res if r.get("status") == "aborted"),
+        "participants": len(people), "completed_all_conditions": sum(1 for p, c in done.items() if len(c) >= 3),   # 조건 3개 이상 마친 참가자
+        "trials": len(allres), "timeouts": sum(1 for r in allres if r.get("status") == "timeout"), "aborted": sum(1 for r in allres if r.get("status") == "aborted"),
         "conditions": {c: {"n": len(rows), **{k: f(rows, k) for k in keys}} for c, rows in sorted(by.items())},
+        "by_block": [{"exp_type": et, "block": bl, "condition": cd, "n": len(g), **{k: f(g, k) for k in keys + ["bigram_dice", "satisfaction"]}}
+                     for (et, bl, cd), g in sorted(_group(allres, lambda r: (r.get("exp_type", "fixed"), str(r.get("block", "")), r["condition"])).items()) if et != "fixed"],
         "by_participant": [{"participant_id": r["participant_id"], "condition": r["condition"], "sentence_id": r["sentence_id"], **{k: r.get(k) for k in keys}} for r in res],
         "by_length": [{"condition": c, "target_len": L, "n": len(g), **{k: f(g, k) for k in ("selections", "completion_ms", "kspc", "cer")}}
                       for c, rows in sorted(by.items()) for L in sorted({x["target_len"] for x in rows}) for g in [[x for x in rows if x["target_len"] == L]]],

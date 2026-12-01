@@ -1,5 +1,5 @@
 {
- "version": "sent-v1",
+ "version": "sent-v2",
  "practice": [
   {
    "id": "p1",
@@ -134,6 +134,102 @@
     "partner": "family",
     "situation": "home"
    }
+  ],
+  "set4": [
+   {
+    "id": "s19",
+    "text": "머리가 아파서 약이 필요해요",
+    "partner": "medical_staff",
+    "situation": "pain"
+   },
+   {
+    "id": "s20",
+    "text": "따뜻한 물 좀 가져다 주세요",
+    "partner": "caregiver",
+    "situation": "meal"
+   },
+   {
+    "id": "s21",
+    "text": "오늘은 일찍 쉬고 싶어요",
+    "partner": "family",
+    "situation": "home"
+   },
+   {
+    "id": "s22",
+    "text": "휴대폰 좀 찾아 주세요",
+    "partner": "family",
+    "situation": "general"
+   },
+   {
+    "id": "s23",
+    "text": "불을 조금 어둡게 해 주세요",
+    "partner": "caregiver",
+    "situation": "home"
+   },
+   {
+    "id": "s24",
+    "text": "내일 아침에 일찍 깨워 주세요",
+    "partner": "family",
+    "situation": "schedule"
+   }
   ]
- }
+ },
+ "free": [
+  {
+   "id": "f01",
+   "partner": "medical_staff",
+   "situation": "pain",
+   "prompt": "병원에서 간호사가 '어디가 불편하세요?'라고 묻습니다. 지금 불편한 점을 말해 보세요."
+  },
+  {
+   "id": "f02",
+   "partner": "family",
+   "situation": "meal",
+   "prompt": "가족이 '뭐 먹고 싶어요?'라고 묻습니다. 먹고 싶은 것을 말해 보세요."
+  },
+  {
+   "id": "f03",
+   "partner": "caregiver",
+   "situation": "positioning",
+   "prompt": "보호자가 자세를 바꿔 주려고 합니다. 원하는 자세나 요청을 말해 보세요."
+  },
+  {
+   "id": "f04",
+   "partner": "friend",
+   "situation": "general",
+   "prompt": "오랜만에 친구가 찾아왔습니다. 인사와 안부를 전해 보세요."
+  },
+  {
+   "id": "f05",
+   "partner": "family",
+   "situation": "schedule",
+   "prompt": "가족이 내일 일정을 묻습니다. 하고 싶은 일이나 부탁을 말해 보세요."
+  },
+  {
+   "id": "f06",
+   "partner": "caregiver",
+   "situation": "emergency",
+   "prompt": "갑자기 숨쉬기가 힘듭니다. 보호자에게 도움을 요청해 보세요."
+  },
+  {
+   "id": "f07",
+   "partner": "family",
+   "situation": "entertainment",
+   "prompt": "가족이 '뭐 볼까요?'라고 묻습니다. 보고 싶은 것을 말해 보세요."
+  },
+  {
+   "id": "f08",
+   "partner": "medical_staff",
+   "situation": "hospital",
+   "prompt": "의사가 '궁금한 점 있으세요?'라고 묻습니다. 묻고 싶은 것을 말해 보세요."
+  }
+ ],
+ "free_practice": [
+  {
+   "id": "fp1",
+   "partner": "family",
+   "situation": "home",
+   "prompt": "가족이 '필요한 거 없어요?'라고 묻습니다. 필요한 것을 말해 보세요."
+  }
+ ]
 }

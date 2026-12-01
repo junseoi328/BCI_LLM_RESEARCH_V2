@@ -67,3 +67,20 @@ test('Pseudo-online: 같은 시드는 같은 오판독, 정확도 100%는 오판
     assert.ok(c.every(x => x.endsWith(':0')), '100% 는 오판독 없음');
   } finally { await b.close(); }
 });
+
+test('조건 D: 두벌식 자모 직접 입력 — 겹모음·겹받침·받침 이동·삭제, 후보 없음', { timeout: 60000 }, async () => {
+  const b = await launch();
+  try {
+    const { page, errors } = await open(b, { cond: 'D' });
+    const press = async seq => { for (const v of seq) { await page.click(`#keyboard .key[data-v="${v}"]`); } };
+    const want = async v => { await page.waitForFunction(x => expOutput() === x, v, { timeout: 3000 }).catch(() => {}); return page.evaluate(() => expOutput()); };
+    await press(['ㅁ', 'ㅜ', 'ㄹ', 'space', 'ㅈ', 'ㅗ', 'ㅁ']); assert.equal(await want('물 좀'), '물 좀');
+    await press(['space', 'ㅇ', 'ㅗ', 'ㅏ']); assert.equal(await want('물 좀 와'), '물 좀 와');            // 겹모음 ㅗ+ㅏ
+    await press(['space', 'ㄷ', 'ㅏ', 'ㄹ', 'ㄱ']); assert.equal(await want('물 좀 와 닭'), '물 좀 와 닭');     // 겹받침 ㄹ+ㄱ
+    await press(['ㅇ', 'ㅣ']); assert.equal(await want('물 좀 와 닭이'), '물 좀 와 닭이');                          // 받침 ㄱ 이 다음 글자 초성으로 이동
+    await press(['back']); assert.equal(await want('물 좀 와 닭ㅇ'), '물 좀 와 닭ㅇ');   // 지우기는 자모 하나씩
+    await press(['back', 'space', 'ㄱ', 'ㅏ', 'ㅇ', 'ㅓ']); assert.equal(await want('물 좀 와 닭 가어'), '물 좀 와 닭 가어');
+    assert.equal(await page.evaluate(() => slots.length), 0, 'D 는 후보 없음');
+    assert.deepEqual(errors, []);
+  } finally { await b.close(); }
+});
