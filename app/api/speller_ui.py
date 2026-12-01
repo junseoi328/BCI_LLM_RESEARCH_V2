@@ -67,6 +67,21 @@ def research_speller(request: Request):
     return _page(request, HTML_PATH.with_name("research_speller.html"))
 
 
+@router.get('/speller/experiment', response_class=HTMLResponse)
+def experiment_page(request: Request):
+    return _page(request, HTML_PATH.parent/'experiment'/'index.html')
+
+
+@router.get('/speller/experiment/{asset}')
+def experiment_asset(request: Request, asset: str):
+    from fastapi import HTTPException
+    types={'core.js':'text/javascript; charset=utf-8','app.js':'text/javascript; charset=utf-8','managed.js':'text/javascript; charset=utf-8',
+           'style.css':'text/css; charset=utf-8','sentences.json':'application/json; charset=utf-8'}
+    if asset not in types:
+        raise HTTPException(status_code=404)
+    return _page(request, HTML_PATH.parent/'experiment'/asset, types[asset])
+
+
 # iPhone '홈 화면에 추가' 로 열면 주소창 없이 앱처럼 뜬다.
 MANIFEST = {
     "name": "이심전심 BCI Speller",

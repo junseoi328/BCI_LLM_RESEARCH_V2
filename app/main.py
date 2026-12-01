@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from app.api.speller_ui import router as speller_ui_router
 from app.api.news import router as news_router
 from app.api.experiment import router as experiment_router
+from app.api.experiment_center import router as experiment_center_router
 from app.api.autotoggle import router as autotoggle_router
 from app.api.predict import router as predict_router
 from app.api.session import router as session_router
@@ -35,6 +36,7 @@ app.include_router(model_lab_router)
 app.include_router(predict_router, tags=["prediction"])
 app.include_router(autotoggle_router, tags=["auto-toggle"])
 app.include_router(session_router, tags=["session"])
+app.include_router(experiment_center_router)
 app.include_router(speller_ui_router)
 app.include_router(news_router)
 app.include_router(experiment_router)
@@ -57,7 +59,7 @@ def health():
         "status": "healthy",
         "mock_mode": settings.mock_mode,
         "pipeline_version": settings.pipeline_version,
-        "release": "3.27.0",
+        "release": "3.28.0",
         "generator_model": "mock" if settings.mock_mode else settings.generator_model,
         "generator_prompt_version": settings.generator_prompt_version,
         "ranker_prompt_version": settings.ranker_prompt_version,

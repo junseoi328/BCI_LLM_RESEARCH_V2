@@ -2,6 +2,10 @@
   "name": "bci-speller-ui-checks",
   "private": true,
   "version": "0.7.0",
-  "scripts": {"test": "node --test tests/speller_ui.test.cjs tests/research_speller.test.cjs"},
-  "devDependencies": {"playwright": "1.62.1"}
+  "scripts": {
+    "test": "node --test tests/speller_ui.test.cjs tests/research_speller.test.cjs tests/experiment_center_ui.test.cjs tests/experiment_core.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
 }

@@ -25,6 +25,8 @@
 11. **정직·안전**: 실시간 EEG 판독 없음(OpenBCI는 자극·기록·오프라인 CCA까지)을 화면·문서에 명시, 실제 자극은 광과민성 경고 체크 후에만·Esc 즉시 정지, 수치는 보류 세트 기준으로만. 데이터는 라이선스 확인(전공서·원문 재배포 금지), 개인 학습은 기기에만(환자를 고른 경우에만 그 환자 DB에도), `.env`의 API 키는 읽지도 출력하지도 않는다.
 12. **완료 기준**: 테스트 전부 통과 → 버전 문자열(푸터·eyebrow·metrics) 올림 (origin/main 값 기준 — WIP·이전 배포가 이미 올렸을 수 있다) → 배포 후 `curl …/speller | grep -o "· v[0-9.]*<"`로 라이브 확인 → 프로젝트 문서 1개(변경·측정·한계).
 
+13. **v3.28 실험 센터**: `/speller/experiment` 자동 추천 평가(사용자 원문 30개, fast/balanced)·관리형 화면 입력·원자료/Excel/SVG. `app/api/experiment_center.py`는 기존 `/experiment`의 `experiment.py`와 분리해 유지. 오류·취소도 정확도 분모에 포함, 목표 원문을 모델 요청에 넣지 않음.
+
 ## C. 배포
 - PC에서는 바로 push. 클라우드 컨테이너는 bundle → PC 임시 worktree에서 커밋·push. 사용자 작업 트리와 커밋 안 된 변경은 절대 건드리지 않는다(시작 전 `git status -sb`). CI 10~18분 뒤 자동 배포. 라이브가 안 바뀌면 `/health`의 release와 라이브 HTML이 어느 커밋과 같은지부터 본다(배포 실패면 이전 버전이 계속 뜬다). 라이브가 응답 없이 멈추면(코드는 로컬 정상) 커밋 push로 새 배포를 띄운다. CI 실패는 단계부터 본다(`/actions/runs/{id}/jobs`) — playwright 설치 실패는 인프라라 재시도로 넘긴다. keepalive 예약은 GitHub가 실제로 3~4시간 간격으로만 돌린다 — 그래서 `sw.js`가 두 번째 방문부터 1.5초 안에 저장본을 연다(Render 로딩 화면은 `id="keyboard"` 검사로 저장 안 함). 첫 방문까지 없애려면 외부 5분 핑(UptimeRobot) 또는 유료 플랜.
 
