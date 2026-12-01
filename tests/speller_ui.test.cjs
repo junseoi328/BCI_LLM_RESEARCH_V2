@@ -1007,6 +1007,7 @@ test('Speller Type: 초성열 / Auto-toggle — auto-toggle builds whole syllabl
     assert.deepEqual((await keys()).slice(-4).map(t=>t.replace(/\s+/g,' ').trim()),['띄어쓰기','?','⌫ 글자','✓ 확정'],'Auto-toggle 아래 줄(피그마 145:631)');
     await page.click('#keyboard .key[data-v="ㅁ"]');
     assert.equal(await page.locator('#keyboard .key.jung').count(),21,'자음 → 모음판이 저절로');
+    assert.equal(await page.locator('#keyboard .key.cand').count(),5,'v3.24 Auto-toggle 모음판에도 자동완성 후보 5칸');
     await page.click('#keyboard .key[data-v="ㅜ"]');
     assert.equal(await page.evaluate(()=>kbScreen),'jong','모음 → 받침판');
     assert.equal(await page.locator('#keyboard .key[data-v="jong2"]').count(),1);

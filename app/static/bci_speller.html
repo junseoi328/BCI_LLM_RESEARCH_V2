@@ -1061,6 +1061,7 @@ html body.fig-canvas .kb.vowel .kb-row .key{height:100px}
 html body.fig-canvas .kb.vowel .kb-row.pills{justify-content:center}
 html body.fig-canvas .kb.vowel .kb-row.pills .key{flex:0 0 256.4px;height:71.8px}
 html body.fig-canvas .kb.vowel .kb-row .key.jung{font-size:36px;color:#20221F;background:#fff}
+html body.fig-canvas.kb-auto .kb.vowel .kb-row .key.jung{height:66px;min-height:66px}
 html body.fig-canvas .kb.jong2 .kb-row{justify-content:center}
 html body.fig-canvas .kb.jong2 .kb-row .key{flex:0 0 256.4px;height:100px}
 html body.fig-canvas .kb.jong2 .kb-row.pills .key{height:71.8px}
@@ -1211,7 +1212,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.23</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.24</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1462,7 +1463,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.23.0</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.24.0</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2299,7 +2300,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.23.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.24.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 function saveDraft(){
   try{ sessionStorage.setItem("bci_draft_v1", JSON.stringify({
@@ -2966,7 +2967,7 @@ function pressGridKey(sel){
 
 function renderKeyboard(){
   const esc2=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-  const fig=isFig(), rows=!fig ? KB_ROWS : kbScreen==="vowel" ? KB_FIG_VOWEL : kbScreen==="jong" ? KB_FIG_JONG() : kbScreen==="jong2" ? KB_FIG_JONG2
+  const fig=isFig(), rows=!fig ? KB_ROWS : kbScreen==="vowel" ? (spellerType==="auto" ? [FIG_CAND_ROW,...KB_FIG_VOWEL] : KB_FIG_VOWEL) : kbScreen==="jong" ? KB_FIG_JONG() : kbScreen==="jong2" ? KB_FIG_JONG2
     : (spellerType==="auto" ? KB_AUTO_CONS : KB_FIG_CONS);
   const keyHtml=k=>{
     const v = (shiftOn && k.sv!==undefined) ? k.sv : k.v;
