@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import hmac
+import json
 import os
 from pathlib import Path
 
-from fastapi import APIRouter, Header, HTTPException
+from urllib.parse import parse_qs
+
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
@@ -83,6 +86,23 @@ def admin_csv(name: str, x_admin_token: str | None = Header(None)):
         raise HTTPException(404, "없는 파일")
     return Response(export_csv(store(), name), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+async def _form_token(request: Request) -> str:
+    return (parse_qs((await request.body()).decode("utf-8", "ignore")).get("token") or [""])[0]
+
+
+@router.post("/api/admin/download/{name}")
+async def admin_download(name: str, request: Request):
+    """브라우저 기본 다운로드(폼 전송)용. fetch→blob→자동 클릭 방식은 Safari(맥)가 막거나 끊는다."""
+    _admin(await _form_token(request))
+    if name == "raw.json":
+        return Response(json.dumps({k: store().rows(k) for k in KINDS}, ensure_ascii=False), media_type="application/json",
+                        headers={"Content-Disposition": 'attachment; filename="raw.json"'})
+    if name.removesuffix(".csv") not in (*COLS, "survey_results"):
+        raise HTTPException(404, "없는 파일")
+    n = name.removesuffix(".csv")
+    return Response(export_csv(store(), n), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{n}.csv"'})
 
 
 @router.get("/api/admin/raw.json")

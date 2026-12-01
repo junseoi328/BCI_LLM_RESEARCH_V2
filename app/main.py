@@ -57,7 +57,7 @@ def health():
         "status": "healthy",
         "mock_mode": settings.mock_mode,
         "pipeline_version": settings.pipeline_version,
-        "release": "3.25.0",
+        "release": "3.25.1",
         "generator_model": "mock" if settings.mock_mode else settings.generator_model,
         "generator_prompt_version": settings.generator_prompt_version,
         "ranker_prompt_version": settings.ranker_prompt_version,

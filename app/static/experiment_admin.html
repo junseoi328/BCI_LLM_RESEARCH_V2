@@ -35,8 +35,8 @@ async function load(){
 function draw(){
   $("#kpi").innerHTML=[["참가자",D.participants],["3조건 완료",D.completed_all_conditions],["본 실험 시행",D.trials],["시간 초과",D.timeouts],["중도 종료",D.aborted]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join("");
   $("#dl").innerHTML=["event_logs","prediction_logs","experiment_results","survey_results"].map(n=>`<button data-n="${n}.csv">${n}.csv</button>`).join("")+`<button class="ghost" data-n="raw.json">raw.json</button>`;
-  document.querySelectorAll("#dl button").forEach(b=>b.onclick=async()=>{ const n=b.dataset.n, r=await fetch(n==="raw.json"?"/experiment/api/admin/raw.json":"/experiment/api/admin/export/"+n,H());
-    if(!r.ok){ $("#err").textContent="내려받기 실패("+r.status+")"; return; } const u=URL.createObjectURL(await r.blob()), a=document.createElement("a"); a.href=u; a.download=n; a.click(); URL.revokeObjectURL(u); });
+  document.querySelectorAll("#dl button").forEach(b=>b.onclick=()=>{ const f=document.createElement("form"); f.method="post"; f.action="/experiment/api/admin/download/"+b.dataset.n;
+    const i=document.createElement("input"); i.type="hidden"; i.name="token"; i.value=T; f.appendChild(i); document.body.appendChild(f); f.submit(); f.remove(); });   // 기본 다운로드(Safari 안전)
   const C=Object.keys(D.conditions);
   $("#charts").innerHTML=M.map(([k,l])=>{ const mx=Math.max(...C.map(c=>D.conditions[c][k]||0),1e-9);
     return `<div class="ch"><h3>${l}</h3>${C.map(c=>`<div class="b"><span class="l">${c}</span><i style="width:${100*(D.conditions[c][k]||0)/mx*0.6}%;background:${COL[c]||"var(--g)"}"></i><span class="v">${f(D.conditions[c][k])}</span></div>`).join("")}</div>`; }).join("");

@@ -1212,7 +1212,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.25</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.25.1</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1463,7 +1463,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.25.0</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.25.1</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2300,7 +2300,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.25.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.25.1",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 function saveDraft(){
   try{ sessionStorage.setItem("bci_draft_v1", JSON.stringify({
@@ -4470,7 +4470,7 @@ function downloadBlob(blob, filename){
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setTimeout(()=>URL.revokeObjectURL(url),60000);   // 1초 만에 폐기하면 Safari 가 큰 파일 다운로드를 끊는다
 }
 function exportTrialsCSV(){
   if(!trials.length){ announce("아직 기록된 시행이 없습니다."); return; }
@@ -4492,7 +4492,8 @@ function exportTrialsCSV(){
     `# reference,ChatBCI 24.56 s/selection; MindChat 5.5-6.5 s/selection`,
   ].join("\n");
   const who=(el("expSubject").value||"S").trim().replace(/[^\w.-]/g,"_");
-  downloadBlob(new Blob([body],{type:"text/csv;charset=utf-8"}),
+  downloadBlob(new Blob(["\ufeff"+body],{type:"text/csv;charset=utf-8"}),   // BOM: 맥 엑셀이 한글을 알아보게(뇌파 CSV 는 #M 첫 줄을 읽는 분석 코드용이라 넣지 않는다)
+  
     `bci-trials-${who}-${new Date().toISOString().slice(0,19).replace(/[:T]/g,"")}.csv`);
   announce(`${trials.length}개 시행을 CSV로 저장했습니다.`);
 }

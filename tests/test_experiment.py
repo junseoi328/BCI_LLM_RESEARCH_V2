@@ -102,3 +102,14 @@ def test_prediction_selected_rank_joined_from_next_select(client):
     t = client.get("/experiment/api/admin/export/prediction_logs.csv", headers={"X-Admin-Token": "secret"}).text.lstrip("\ufeff")
     row = next(csv.DictReader(io.StringIO(t)))
     assert row["selected"] == "물 줘" and row["selected_rank"] == "2" and row["hit_rank"] == "2"
+
+
+def test_form_post_download_for_safari(client):
+    client.post("/experiment/api/records", json={"records": [rec("session", "s", {"order": "ABC"})]})
+    url = "/experiment/api/admin/download/event_logs.csv"
+    hdr = {"Content-Type": "application/x-www-form-urlencoded"}
+    assert client.post(url, content="token=wrong", headers=hdr).status_code == 401
+    r = client.post(url, content="token=secret", headers=hdr)
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"] and r.content.startswith(b"\xef\xbb\xbf")
+    assert client.post("/experiment/api/admin/download/raw.json", content="token=secret", headers=hdr).json()["session"]
+    assert client.post("/experiment/api/admin/download/evil.csv", content="token=secret", headers=hdr).status_code == 404
