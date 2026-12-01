@@ -12,7 +12,7 @@ button,input,select{font:inherit;padding:8px 14px;border-radius:10px;border:1px 
 .ch h3{font-size:14px;margin:0 0 6px}.b{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px}.b span.l{width:26px}.b i{display:block;height:16px;border-radius:4px;min-width:2px}.b span.v{color:var(--sub)}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}th:first-child,td:first-child{text-align:left}.wrap{overflow:auto;max-height:420px}.err{color:#B3412E}.sub{color:var(--sub);font-size:13px}
 </style></head><body><main>
-<div class="card"><h1>연구 결과 대시보드</h1><div class="actions"><input id="tok" type="password" placeholder="관리자 토큰" autocomplete="off"><button id="load">불러오기</button><a href="/experiment" class="sub" style="align-self:center">실험 화면</a></div><p class="err" id="err"></p></div>
+<div class="card"><h1>연구 결과 대시보드</h1><div class="actions"><input id="tok" type="password" placeholder="관리자 토큰" autocomplete="off"><button id="load">불러오기</button><a href="/experiment" class="sub" style="align-self:center">실험 화면</a><a href="/experiment/report" class="sub" style="align-self:center">결과 보고서(표·그래프·검정)</a></div><p class="err" id="err"></p></div>
 <div id="out" hidden>
 <div class="card"><h2>진행 현황</h2><div class="kpi" id="kpi"></div></div>
 <div class="card"><h2>CSV 내보내기 · 원시 데이터</h2><div class="actions" id="dl"></div><p class="sub">추론통계(반복측정)는 event_logs / experiment_results 의 participant_id × condition × sentence_id 구조로 R·Python 에서 수행하세요. raw.json 은 백업(관리자 import 로 복원)입니다.</p></div>

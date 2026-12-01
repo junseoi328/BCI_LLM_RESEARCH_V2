@@ -23,8 +23,8 @@ const now=()=>performance.timeOrigin+performance.now();   // 시간 측정: perf
 /* 실험 컨트롤러. 목표 문장·의도는 여기에만 있고 /speller(iframe)에는 전달하지 않는다.
    기록은 localStorage 큐에 먼저 쌓고 서버로 올린다(새로고침·오프라인에도 안 잃음, uid 로 중복 방지). */
 const $=s=>document.querySelector(s), app=$("#app");
-const COND={A:"Auto Toggle",B:"Initial-Consonant LLM",C:"Advanced Hybrid",D:"Full Keyboard (쌩 입력)"};
-const GUIDE={A:"자음 → 모음 → (받침) 순서로 한 글자씩 완성합니다. 후보는 나오지 않습니다.",B:"초성을 입력하면 LLM이 문장 후보를 보여 줍니다. 후보 번호를 골라 확정합니다.",C:"초성 입력·부분 음절·문맥 추천 등 모든 기능을 쓸 수 있습니다.",D:"두벌식 자판에서 자음·모음을 하나씩 모두 직접 칩니다. 후보는 없고 화면의 글자가 곧 출력입니다."};
+const COND={A:"Auto-toggle",B:"초성열",C:"초성열 + Auto-toggle",D:"대조군(쌩 입력)"};
+const GUIDE={A:"자음 → 모음 → (받침) 순서로 한 글자씩 완성합니다. 후보는 나오지 않습니다.",B:"초성(자음)만 차례로 입력하면 후보 문장·단어가 나옵니다. 맞는 후보를 골라 확정하세요.",C:"초성열로 입력하다가 후보에 원하는 말이 없으면 ‘없음’을 눌러 Auto-toggle 방식(자음→모음→받침)으로 글자를 직접 지을 수 있습니다.",D:"두벌식 자판에서 자음·모음을 하나씩 모두 직접 칩니다. 후보는 없고 화면의 글자가 곧 출력입니다."};
 const TYPES={fixed:"실험 1 · 조건 비교(주어진 문장)",ssvep:"실험 2 · SSVEP 영향(선택 시간·정확도 수준별)",free:"실험 3 · 상황만 주고 자유 발화"};
 const SURVEY=[["ease","사용하기 쉬웠다"],["speed","입력 속도가 만족스러웠다"],["help","추천(후보)이 도움이 되었다"],["error","오류를 고치기 쉬웠다"],["fatigue","피로하거나 힘들었다"],["workload","정신적 부담이 컸다"],["reuse","다시 사용하고 싶다"]];
 const SETS=["set1","set2","set3","set4"];
@@ -58,6 +58,7 @@ function orders(items){
   const out=[]; const rec=(a,r)=>{ if(!r.length){out.push(a);return} r.forEach((x,i)=>rec([...a,x],[...r.slice(0,i),...r.slice(i+1)])) }; rec([],items); return out;
 }
 const T=(cond,mode,s,n,set,extra)=>({type:"trial",cond,mode,s,n,set,etype:S.etype,block:"",...extra});
+const shuf=(a,seed)=>{ let h=hash(seed)||1; const r=()=>{ h^=h<<13; h>>>=0; h^=h>>>17; h^=h<<5; h>>>=0; return h/4294967296; }; a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function makePlan(){
   const {etype,conds,nMain,nPr,h}=S, rot=Math.floor(h/7)%4, plan=[];
   const ord=orders(conds)[h%orders(conds).length]; S.order=ord.join("");
@@ -75,7 +76,7 @@ function makePlan(){
     plan.push({type:"intro",cond:c});
     if(etype==="fixed"){
       SENT.practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"practice")));
-      if(S.fmode==="length") ["short","medium","long"].forEach(L=>SENT.length_sets[L].slice(0,nMain).forEach((s,k)=>plan.push(T(c,"main",s,k+1,L,{block:L}))));   // 짧은(3~5음절)·중간(6~10)·긴(11~) 각 nMain문장, 모든 조건이 같은 문장
+      if(S.fmode==="length") ["short","medium","long"].forEach(L=>shuf(SENT.length_sets[L].slice(0,nMain),S.participant+c+L).forEach((s,k)=>plan.push(T(c,"main",s,k+1,L,{block:L}))));   // 짧은(3~5음절)·중간(6~10)·긴(11~) 각 nMain문장, 모든 조건이 같은 문장
       else { const set=SETS[(rot+i)%4]; SENT.sets[set].slice(0,nMain).forEach((s,k)=>plan.push(T(c,"main",s,k+1,set))); }
     } else {
       SENT.free_practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"free_practice")));
@@ -89,23 +90,28 @@ const mainTotal=()=>S.plan.filter(p=>p.type==="trial"&&p.mode==="main").length;
 const simOf=it=>({...S.sim,...(it.sim||{})});
 
 /* ---------- 화면 ---------- */
+const nextPid=()=>{ const l=LS.get("exp_last_pid","P00"), m=l.match(/^(.*?)(\d+)$/); return m?m[1]+String(+m[2]+1).padStart(m[2].length,"0"):"P01"; };
 function setup(){
   const old=S&&S.plan&&S.idx<S.plan.length;
   app.innerHTML=`<div class="card"><h1>이심전심 연구 실험</h1><p class="sub">참가자는 익명 ID로만 식별합니다. 목표 문장·의도는 추천 엔진에 전달되지 않습니다.</p>
   ${old?`<p class="warn">진행 중이던 실험이 있습니다(${esc(S.participant)}, ${S.idx}/${S.plan.length}).</p><div class="actions"><button id="resume">이어서 하기</button><button class="ghost" id="fresh">새 참가자</button></div><hr>`:""}
-  <div class="row"><div><label>Participant ID</label><input id="pid" placeholder="예: P01" maxlength="40"></div>
-  <div><label>실험 유형</label><select id="etype">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
+  <h2>한글 입력 방식에 따른 입력 효율성 비교 실험</h2>
+  <p class="sub">실험군 Auto-toggle · 초성열 · 초성열 + Auto-toggle / 대조군 쌩 입력(자모 직접). 조건마다 짧은(3~5음절)·중간(6~10)·긴(11음절~) 문장 10개씩 = <b>조건당 30문장, 총 120문장</b>(연습 2문장 별도). 결과: 문장 완성 입력 횟수·완성 시간. 조건 순서는 참가자마다 자동으로 교차합니다.</p>
+  <div class="row"><div><label>Participant ID (익명)</label><input id="pid" placeholder="예: P01" maxlength="40" value="${nextPid()}"></div></div>
+  <p class="warn" id="err"></p><div class="actions"><button id="go">실험 시작</button><a href="/experiment/report">결과 보고서</a><a href="/experiment/admin" style="margin-left:auto">관리자 대시보드</a></div>
+  <details style="margin-top:14px"><summary class="sub">고급 설정 (다른 실험·SSVEP 수준·조건 선택)</summary>
+  <div class="row"><div><label>실험 유형</label><select id="etype">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
   <label>조건 (실험 2는 첫 번째로 체크한 하나만 사용)</label><div class="likert" id="conds">${Object.entries(COND).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${k==="D"&&false?"":"checked"}>${k} ${v}</label>`).join("")}</div>
   <div id="fmbox"><label>문장 구성 (실험 1)</label><select id="fmode"><option value="length">길이별: 짧은(3~5음절)·중간(6~10)·긴(11~) 각 N문장</option><option value="sets">문장 세트 회전(6문장×조건)</option></select></div>
   <div class="row"><div><label>본 실험 문장 수(길이별·블록당·조건당)</label><input id="nmain" type="number" value="10" min="1" max="10"></div><div><label>연습 문장 수</label><input id="npr" type="number" value="2" min="0" max="3"></div>
   <div><label>문장당 제한 시간(초)</label><input id="limit" type="number" value="180" min="20"></div></div>
   <h2 style="margin-top:18px">Pseudo-online 설정</h2>
-  <div class="row"><div><label>판독 정확도</label><select id="acc"><option value="1">100%</option><option value="0.9" selected>90%</option><option value="0.8">80%</option></select></div>
-  <div><label>선택 시간(ms)</label><input id="selms" type="number" value="1000" min="0" max="6000" step="100"></div>
+  <div class="row"><div><label>판독 정확도</label><select id="acc"><option value="1" selected>100%</option><option value="0.9">90%</option><option value="0.8">80%</option></select></div>
+  <div><label>선택 시간(ms)</label><input id="selms" type="number" value="0" min="0" max="6000" step="100"></div>
   <div><label>난수 시드</label><input id="seed" value="2026"></div>
   <div><label>오류 모델</label><select id="errm"><option value="neighbour">인접 키(SSVEP 이웃 혼동)</option><option value="uniform">무작위 다른 키</option></select></div></div>
   <div id="lvbox" hidden><label>실험 2 수준 목록 — 선택시간(ms):정확도, 쉼표로 구분 (정확도 1 = 100%)</label><input id="lv" value="0:1,1000:1,2000:1,1000:0.8"><p class="sub">0ms는 점멸 없이 즉시 판독(사람 속도 기준), 같은 정확도에서 시간만 바꾸면 대기·점멸의 영향이, 같은 시간에서 정확도만 바꾸면 오판독의 영향이 분리됩니다.</p></div>
-  <p class="warn" id="err"></p><div class="actions"><button id="go">실험 시작</button><a href="/experiment/admin" style="margin-left:auto">관리자 대시보드</a></div></div>`;
+  </details></div>`;
   $("#etype").onchange=()=>{ const t=$("#etype").value; $("#lvbox").hidden=t!=="ssvep"; $("#fmbox").hidden=t!=="fixed"; $("#nmain").value=t==="ssvep"?3:t==="free"?4:$("#fmode").value==="length"?10:6; };
   $("#fmode").onchange=()=>{ $("#nmain").value=$("#fmode").value==="length"?10:6; };
   if(old){ $("#resume").onclick=()=>next(true); $("#fresh").onclick=()=>{ S=null; LS.set("exp_state",null); setup(); }; }
@@ -116,6 +122,7 @@ function setup(){
     let levels=null;
     if(etype==="ssvep"){ conds=[conds[0]]; levels=$("#lv").value.split(",").map(x=>x.trim().split(":")).map(([a,b])=>({selectionMs:+a,accuracy:+b})).filter(l=>l.selectionMs>=0&&l.accuracy>0&&l.accuracy<=1);
       if(levels.length<2){ $("#err").textContent="수준을 2개 이상 입력하세요(예: 0:1,1000:1)"; return; } }
+    LS.set("exp_last_pid",pid);
     S={participant:pid,session:pid+"-"+uid(),etype,fmode:$("#fmode").value,conds,levels,nMain:+$("#nmain").value,nPr:+$("#npr").value,h:hash(pid),plan:null,idx:0,
        sim:{accuracy:+$("#acc").value,selectionMs:+$("#selms").value,seed:$("#seed").value,errModel:$("#errm").value},limit:+$("#limit").value,attempt:{}};
     S.plan=makePlan(); LS.set("exp_state",S);

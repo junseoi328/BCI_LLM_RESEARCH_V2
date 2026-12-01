@@ -149,3 +149,31 @@ def test_length_sets_quality():
         assert len({x["situation"] for x in v}) >= 5, k                                     # 상황이 한쪽으로 치우치지 않게
     m = {k: statistics.mean(ex.jamo_count(x["text"]) for x in v) for k, v in d.items()}
     assert m["short"] < m["medium"] < m["long"]
+
+
+def test_report_cells_stats_and_csv(tmp_path):
+    from app import experiment_report as rp
+    from tests.exp_seed import seed
+    st = ex.Store(path=str(tmp_path / "r.db"))
+    seed(st, n_part=6)
+    rep = rp.report(ex.results(st))
+    assert rep["meta"]["participants"] == 6 and rep["meta"]["trials"] == 6 * 4 * 30 and rep["meta"]["valid"] == rep["meta"]["trials"]
+    cell = {(c["condition"], c["length"]): c for c in rep["cells"]}
+    assert cell[("D", "all")]["n_valid"] == 180 and cell[("D", "long")]["inputs"] > cell[("D", "short")]["inputs"]
+    assert cell[("C", "all")]["inputs"] < cell[("B", "all")]["inputs"] < cell[("A", "all")]["inputs"] < cell[("D", "all")]["inputs"]
+    assert cell[("D", "all")]["inputs_vs_control"] is None and 40 < cell[("C", "all")]["inputs_vs_control"] < 80
+    s = [x for x in rep["stats"] if x["metric"] == "inputs" and x["length"] == "all" and (x["a"], x["b"]) == ("A", "D")][0]
+    assert s["n"] == 6 and s["mean_diff"] < 0 and s["p"] < 0.001 and s["p_holm"] >= s["p"]
+    csv_ = rp.table_csv(rep, "report_table")
+    assert csv_.startswith("﻿조건,") and "대조군(쌩 입력)" in csv_ and "Long (11음절~)" in csv_
+
+
+def test_report_excludes_wrong_and_practice(tmp_path):
+    from app import experiment_report as rp
+    from tests.exp_seed import seed
+    st = ex.Store(path=str(tmp_path / "w.db"))
+    seed(st, n_part=2)
+    st.put("trial", "trial-P01-s-X", "P01", "P01-s", 1.0, {"condition": "A", "trial_id": "X", "sentence_id": "x", "exp_type": "fixed", "block": "short", "mode": "practice", "status": "completed", "target": "가", "output": "가", "t_start_ms": 0, "t_end_ms": 1})
+    st.put("trial", "trial-P01-s-Y", "P01", "P01-s", 1.0, {"condition": "A", "trial_id": "Y", "sentence_id": "y", "exp_type": "fixed", "block": "short", "mode": "main", "status": "completed", "target": "가나", "output": "가다", "t_start_ms": 0, "t_end_ms": 1})
+    rep = rp.report(ex.results(st))
+    assert rep["meta"]["trials"] == 2 * 4 * 30 + 1 and rep["meta"]["wrong"] == 1 and rep["meta"]["valid"] == 2 * 4 * 30

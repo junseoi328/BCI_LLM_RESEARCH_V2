@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실험 결과 보고서</title>
+<style>
+:root{--ink:#20221F;--sub:#5B635D;--line:#D7E1D8;--g:#3C7D5E;--gl:#E7F2EC;--bg:#F3F6F3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR",system-ui,sans-serif}main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:14px 0 6px}
+.sub{color:var(--sub);font-size:13px}.err{color:#B3412E}.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kpi div{background:var(--gl);border-radius:12px;padding:10px;font-size:13px}.kpi b{display:block;font-size:24px}
+button,input{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--g)}button{background:var(--g);color:#fff;cursor:pointer}button.ghost{background:#fff;color:var(--g)}input{border-color:var(--line)}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child,th.l,td.l{text-align:left}th{background:var(--gl)}tr.grp td{background:#FAFBFA;font-weight:700;text-align:left}.wrap{overflow:auto}
+.find li{margin:6px 0}.find b{color:var(--g)}.sig{color:var(--g);font-weight:700}.ns{color:var(--sub)}
+.chart{margin:8px 0 18px}.chart svg{width:100%;height:auto;display:block}.chart .bar{display:flex;gap:8px;margin-top:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:4px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media print{body{background:#fff}.card{border:0;padding:0}.noprint{display:none}}
+</style></head><body><main>
+<div class="card noprint"><h1>실험 결과 보고서</h1><p class="sub">한글 입력 방식에 따른 입력 효율성 비교 실험 · 실험 1(문장 길이별) 기준</p>
+<div class="actions"><input id="tok" type="password" placeholder="관리자 토큰" autocomplete="off"><button id="load">불러오기</button><a href="/experiment/admin" class="sub">대시보드</a><a href="/experiment" class="sub">실험 화면</a></div><p class="err" id="err"></p></div>
+<div id="out" hidden>
+<div class="card"><h1>한글 입력 방식에 따른 입력 효율성 비교 실험</h1><p class="sub" id="desc"></p><div class="kpi" id="kpi"></div></div>
+<div class="card find"><h2>핵심 결과</h2><ul id="find"></ul><p class="sub" id="caveat"></p></div>
+<div class="card"><h2>표 1. 조건 × 문장 길이별 결과 (평균 ± SD)</h2><div class="wrap"><table id="t1"></table></div><p class="sub">SD: 참가자가 2명 이상이면 참가자별 평균의 SD, 1명이면 시행 간 SD. 감소율은 대조군 대비(+면 대조군보다 적게·빠르게).</p>
+<div class="actions noprint"><button data-dl="report_table.csv">표 CSV</button><button class="ghost" id="copy">표 복사(엑셀·워드 붙여넣기)</button></div></div>
+<div class="card"><h2>그래프</h2><div class="chart" id="c1"></div><div class="chart" id="c2"></div><div class="chart" id="c3"></div><div class="chart" id="c4"></div></div>
+<div class="card"><h2>표 2. 조건 간 비교 (참가자 대응표본 t 검정, Holm 보정)</h2><div class="wrap"><table id="t2"></table></div><details style="margin-top:10px"><summary class="sub">실험군끼리 비교 펼치기</summary><div class="wrap"><table id="t3"></table></div></details>
+<p class="sub">참가자별 평균끼리 짝지어 비교합니다(참가자 수 = 짝 수). 효과 크기 dz = 평균 차 ÷ 차이의 SD. 참가자가 적으면 검정력이 낮고 정규성 가정이 약하므로 참고용으로 보세요.</p>
+<div class="actions noprint"><button data-dl="report_stats.csv">검정 CSV</button><button class="ghost" data-dl="experiment_results.csv">시행별 원자료 CSV</button></div></div>
+<div class="card"><h2>측정·분석 정의</h2><ul class="sub" id="defs"></ul></div>
+</div></main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s); let T="",R=null;
+const COL={A:"#4F76B8",B:"#C8892B",C:"#3C7D5E",D:"#7A8085"}, f=(v,d=1)=>v==null?"–":(+v).toFixed(d), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pf=p=>p==null?"–":p<.001?"<.001":p.toFixed(3).replace(/^0/,""), star=p=>p==null?"":p<.001?"***":p<.01?"**":p<.05?"*":"";
+const cell=(c,L)=>R.cells.find(x=>x.condition===c&&x.length===L), LN=L=>R.len_names[L], CN=c=>R.cond_names[c];
+async function load(){
+  T=$("#tok").value||sessionStorage.getItem("adm")||""; $("#err").textContent="";
+  const r=await fetch("/experiment/api/admin/report",{headers:{"X-Admin-Token":T}});
+  if(!r.ok){ $("#err").textContent=r.status===403?"서버에 EXPERIMENT_ADMIN_TOKEN 이 설정돼 있지 않습니다":"관리자 토큰이 맞지 않습니다"; return; }
+  sessionStorage.setItem("adm",T); R=await r.json(); $("#out").hidden=false; draw();
+}
+function draw(){
+  const m=R.meta, Ls=[...R.lengths,"all"];
+  if(!m.valid){ $("#kpi").innerHTML=""; $("#find").innerHTML="<li>아직 유효한 본 실험 데이터가 없습니다.</li>"; return; }
+  $("#desc").textContent=`실험군: ${R.conditions.filter(c=>c!==R.control).map(CN).join(" · ")} / 대조군: ${CN(R.control)}. 문장 길이별 ${R.lengths.length}구간. 결과: 문장 완성에 필요한 입력 횟수, 문장 완성 시간.`;
+  const sim=m.sim.length===1?`선택 시간 ${m.sim[0].selection_ms}ms · 판독 정확도 ${Math.round(m.sim[0].accuracy*100)}%`:"설정 혼합";
+  $("#kpi").innerHTML=[["참가자",m.participants],["문장 수",m.sentences],["본 실험 시행",m.trials],["유효 시행",m.valid],["제외(오답·시간 초과·중단)",m.wrong+m.timeouts+m.aborted],["Pseudo-online",sim]].map(([k,v])=>`<div>${k}<b style="font-size:${String(v).length>6?"15px":"24px"}">${v}</b></div>`).join("");
+  findings(); table1(); table2();
+  chart("c1","그림 1. 문장 완성에 필요한 입력 횟수","inputs",Ls.slice(0,-1));
+  chart("c2","그림 2. 문장 완성 시간(초)","time_s",Ls.slice(0,-1));
+  chart("c3","그림 3. 대조군 대비 입력 횟수 감소율(%)","inputs_vs_control",Ls,true);
+  scatter("c4");
+  $("#defs").innerHTML=["입력 횟수 = 문장 한 개를 완성하는 동안의 선택 이벤트 수(자모·후보·없음·지우기·띄어쓰기 모두 1회, 되돌리기 포함).","문장 완성 시간 = 첫 입력(선택) 시각 → ‘문장 확정’ 시각. 시작 전 읽는 시간은 제외.","유효 시행 = 본 실험 중 확정했고 출력이 목표 문장과 정확히 일치한 시행(연습·오답·시간 초과·중단 제외).","같은 문장 30개를 모든 조건이 쓰고, 조건 순서는 균형 라틴 방격으로 참가자마다 교차. 문장 순서는 조건마다 섞음.","대조군 = 후보 없이 두벌식 자모를 하나씩 모두 입력."].map(x=>`<li>${x}</li>`).join("");
+}
+function findings(){
+  const out=[], all=c=>cell(c,"all"), exp=R.conditions.filter(c=>c!==R.control), st=(mt,L,a,b)=>R.stats.find(s=>s.metric===mt&&s.length===L&&((s.a===a&&s.b===b)||(s.a===b&&s.b===a)));
+  const best=(k)=>exp.filter(c=>all(c)&&all(c)[k]!=null).sort((a,b)=>all(a)[k]-all(b)[k])[0];
+  for(const [k,mt,name,unit] of [["inputs","inputs","입력 횟수","회"],["time_s","time_s","문장 완성 시간","초"]]){
+    const b=best(k), d=all(R.control); if(!b||!d||d[k]==null) continue;
+    const s=st(mt,"all",b,R.control), red=all(b)[k+"_vs_control"];
+    out.push(`<b>${esc(name)}</b>: ${esc(CN(b))}이(가) 가장 ${k==="inputs"?"적었다":"빨랐다"} — 문장당 평균 ${f(all(b)[k])}${unit} (대조군 ${f(d[k])}${unit}, ${red!=null?(red>=0?"−":"+")+Math.abs(red)+"%":""}${s&&s.p_holm!=null?`, p(Holm) ${s.p_holm<.001?"<.001":"= "+pf(s.p_holm)}${star(s.p_holm)}`:""}).`);
+  }
+  for(const L of R.lengths){
+    const b=exp.filter(c=>cell(c,L)&&cell(c,L).inputs!=null).sort((a,b)=>cell(a,L).inputs-cell(b,L).inputs)[0], d=cell(R.control,L); if(!b||!d) continue;
+    out.push(`${esc(LN(L))}: 입력 횟수가 가장 적은 조건은 ${esc(CN(b))} (${f(cell(b,L).inputs)}회 vs 대조군 ${f(d.inputs)}회, ${f(cell(b,L).inputs_vs_control)}% 감소).`);
+  }
+  const A=all(exp[0]);
+  const sl=exp.map(c=>{ const s=cell(c,R.lengths[0]), l=cell(c,R.lengths.at(-1)); return s&&l&&s.inputs_vs_control!=null&&l.inputs_vs_control!=null?`${CN(c)} ${f(s.inputs_vs_control,0)}%→${f(l.inputs_vs_control,0)}%`:null }).filter(Boolean);
+  if(sl.length) out.push(`문장이 길어질수록 대조군 대비 입력 감소율(짧은→긴): ${sl.map(esc).join(", ")}.`);
+  $("#find").innerHTML=out.map(x=>`<li>${x}</li>`).join("");
+  $("#caveat").textContent=R.meta.participants<2?"참가자가 1명이라 통계 검정은 계산되지 않습니다(참가자를 늘리면 표 2에 p 값이 나옵니다).":R.meta.participants<8?`참가자 ${R.meta.participants}명 — 검정력이 낮으니 p 값은 참고용입니다.`:"";
+}
+function table1(){
+  const Ls=[...R.lengths,"all"];
+  let h=`<tr><th class="l" rowspan="2">문장 길이</th><th class="l" rowspan="2">조건</th><th rowspan="2">유효/시행</th><th colspan="2">입력 횟수</th><th colspan="2">문장 완성 시간(초)</th><th rowspan="2">음절당 입력</th><th rowspan="2">분당 글자</th></tr><tr><th>평균 ± SD</th><th>감소율</th><th>평균 ± SD</th><th>감소율</th></tr>`;
+  for(const L of Ls) R.conditions.forEach((c,i)=>{ const x=cell(c,L); if(!x) return;
+    const rd=v=>v==null?"–":(v>=0?"−":"+")+Math.abs(v).toFixed(1)+"%";
+    h+=`<tr><td class="l">${i===0?esc(LN(L)):""}</td><td class="l">${esc(CN(c))}</td><td>${x.n_valid}/${x.n_trials}</td><td>${f(x.inputs)} ± ${f(x.inputs_sd)}</td><td>${rd(x.inputs_vs_control)}</td><td>${f(x.time_s)} ± ${f(x.time_s_sd)}</td><td>${rd(x.time_s_vs_control)}</td><td>${f(x.kspc,2)}</td><td>${f(x.ocm)}</td></tr>`; });
+  $("#t1").innerHTML=h;
+}
+function table2(){
+  const head=`<tr><th class="l">지표</th><th class="l">문장 길이</th><th class="l">비교 (A − B)</th><th>짝 수</th><th>평균 차</th><th>t(df)</th><th>p</th><th>p(Holm)</th><th>dz</th></tr>`;
+  const row=s=>`<tr><td class="l">${esc(R.metric_names[s.metric])}</td><td class="l">${esc(LN(s.length))}</td><td class="l">${esc(CN(s.a))} − ${esc(CN(s.b))}</td><td>${s.n}</td><td>${f(s.mean_diff,2)}</td><td>${s.t==null?"–":`${s.t}(${s.df})`}</td><td>${pf(s.p)}</td><td class="${s.p_holm!=null&&s.p_holm<.05?"sig":"ns"}">${pf(s.p_holm)} ${star(s.p_holm)}</td><td>${f(s.dz,2)}</td></tr>`;
+  const vs=s=>s.a===R.control||s.b===R.control, LO=R.lengths.concat("all"), srt=(a,b)=>(a.metric<b.metric?-1:a.metric>b.metric?1:0)||LO.indexOf(a.length)-LO.indexOf(b.length);
+  $("#t2").innerHTML=head+R.stats.filter(vs).sort(srt).map(row).join(""); $("#t3").innerHTML=head+R.stats.filter(s=>!vs(s)).sort(srt).map(row).join("");
+}
+/* ---- SVG 그래프(외부 라이브러리 없음, PNG 저장 가능) ---- */
+const W=900,H=380,M={l:60,r:16,t:30,b:56};
+function svgHead(title){ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Noto Sans KR, Malgun Gothic, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><text x="${W/2}" y="18" text-anchor="middle" font-size="15" font-weight="700" fill="#20221F">${esc(title)}</text>`; }
+function nice(maxv){ const raw=maxv/5, p=Math.pow(10,Math.floor(Math.log10(raw||1))), st=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw)||10*p; return {step:st,hi:Math.max(st,Math.ceil(maxv/st)*st)}; }
+function yAxis(lo,hi,label,step){ step=step||(hi-lo)/5; const n=Math.round((hi-lo)/step); let s=""; for(let i=0;i<=n;i++){ const v=lo+step*i, y=H-M.b-(H-M.b-M.t)*(v-lo)/(hi-lo); s+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y}" y2="${y}" stroke="#E3E9E4"/><text x="${M.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="#5B635D">${+v.toFixed(1)}</text>`; }
+  return s+`<text transform="translate(14 ${(H-M.b+M.t)/2}) rotate(-90)" text-anchor="middle" font-size="12" fill="#5B635D">${esc(label)}</text>`; }
+function chart(id,title,key,groups,pct){
+  const conds=pct?R.conditions.filter(c=>c!==R.control):R.conditions, vals=[];
+  groups.forEach(L=>conds.forEach(c=>{ const x=cell(c,L); if(x&&x[key]!=null) vals.push(x[key]+(pct?0:(x[key.replace("_vs_control","")+"_sd"]||0))); }));
+  const ns=nice(Math.max(...vals,1)*1.04), lo=pct?Math.min(0,Math.floor(Math.min(...vals)/ns.step)*ns.step):0, hi=ns.hi, step=ns.step;
+  const gw=(W-M.l-M.r)/groups.length, bw=Math.min(46,gw*0.8/conds.length), y=v=>H-M.b-(H-M.b-M.t)*(v-lo)/(hi-lo);
+  let s=svgHead(title)+yAxis(lo,hi,pct?"감소율(%)":R.metric_names[key],step);
+  if(pct) s+=`<line x1="${M.l}" x2="${W-M.r}" y1="${y(0)}" y2="${y(0)}" stroke="#20221F"/>`;
+  groups.forEach((L,gi)=>{ const x0=M.l+gw*gi+(gw-bw*conds.length)/2;
+    conds.forEach((c,ci)=>{ const x=cell(c,L); if(!x||x[key]==null) return; const v=x[key], sd=pct?null:x[key+"_sd"], bx=x0+bw*ci, top=y(Math.max(v,0)), bot=y(Math.min(v,0)||lo);
+      s+=`<rect x="${bx+2}" y="${Math.min(top,pct?y(Math.min(v,0)):y(lo))}" width="${bw-4}" height="${Math.abs((pct?y(Math.min(v,0)):y(lo))-top)||1}" fill="${COL[c]}" rx="3"/>`;
+      if(sd!=null) s+=`<line x1="${bx+bw/2}" x2="${bx+bw/2}" y1="${y(v-sd<lo?lo:v-sd)}" y2="${y(v+sd)}" stroke="#20221F" stroke-width="1.4"/><line x1="${bx+bw/2-4}" x2="${bx+bw/2+4}" y1="${y(v+sd)}" y2="${y(v+sd)}" stroke="#20221F" stroke-width="1.4"/>`;
+      s+=`<text x="${bx+bw/2}" y="${(sd!=null?y(v+sd):top)-4}" text-anchor="middle" font-size="10.5" fill="#20221F">${f(v)}</text>`; });
+    s+=`<text x="${M.l+gw*gi+gw/2}" y="${H-M.b+20}" text-anchor="middle" font-size="12.5" fill="#20221F">${esc(LN(L))}</text>`; });
+  s+=`<g font-size="12">`+conds.map((c,i)=>`<rect x="${M.l+i*190}" y="${H-16}" width="11" height="11" fill="${COL[c]}" rx="2"/><text x="${M.l+i*190+16}" y="${H-6}" fill="#20221F">${esc(CN(c))}</text>`).join("")+`</g></svg>`;
+  put(id,s,title);
+}
+function scatter(id){
+  const pts=R.by_sentence.filter(p=>p.target_len!=null&&p.inputs!=null); if(!pts.length) return;
+  const xs=pts.map(p=>p.target_len), x0=Math.min(...xs)-1, x1=Math.max(...xs)+1, ns=nice(Math.max(...pts.map(p=>p.inputs))*1.04), hi=ns.hi, x=v=>M.l+(W-M.l-M.r)*(v-x0)/(x1-x0), y=v=>H-M.b-(H-M.b-M.t)*v/hi;
+  let s=svgHead("그림 4. 문장 길이(음절)에 따른 입력 횟수(점 = 문장 1개의 평균)")+yAxis(0,hi,"입력 횟수",ns.step);
+  for(let v=Math.ceil(x0/5)*5;v<=x1;v+=5) s+=`<text x="${x(v)}" y="${H-M.b+18}" text-anchor="middle" font-size="11" fill="#5B635D">${v}</text>`;
+  s+=`<text x="${W/2}" y="${H-M.b+36}" text-anchor="middle" font-size="12" fill="#5B635D">목표 문장 길이(음절, 띄어쓰기 제외) · 선 = 추세선(기울기 = 음절당 입력 증가량)</text>`;
+  for(const c of R.conditions){ const p=pts.filter(q=>q.condition===c); if(p.length<2) continue;
+    const mx=p.reduce((a,q)=>a+q.target_len,0)/p.length, my=p.reduce((a,q)=>a+q.inputs,0)/p.length, sxx=p.reduce((a,q)=>a+(q.target_len-mx)**2,0), b=sxx?p.reduce((a,q)=>a+(q.target_len-mx)*(q.inputs-my),0)/sxx:0, a=my-b*mx;
+    s+=p.map(q=>`<circle cx="${x(q.target_len)}" cy="${y(q.inputs)}" r="3.6" fill="${COL[c]}" fill-opacity=".75"/>`).join("")+`<line x1="${x(x0)}" y1="${y(a+b*x0)}" x2="${x(x1)}" y2="${y(a+b*x1)}" stroke="${COL[c]}" stroke-width="2"/>`; }
+  s+=`<g font-size="12">`+R.conditions.map((c,i)=>`<rect x="${M.l+i*190}" y="${H-16}" width="11" height="11" fill="${COL[c]}" rx="2"/><text x="${M.l+i*190+16}" y="${H-6}" fill="#20221F">${esc(CN(c))} </text>`).join("")+`</g></svg>`;
+  put(id,s,"그림 4");
+}
+function put(id,svg,name){ $("#"+id).innerHTML=svg+`<div class="bar noprint"><button class="ghost" data-png="${id}" data-name="${({c1:"fig1_inputs",c2:"fig2_time",c3:"fig3_reduction",c4:"fig4_length_vs_inputs"})[id]}">PNG 저장</button></div>`; }
+function png(id,name){ const svg=$("#"+id+" svg"), blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}), url=URL.createObjectURL(blob), im=new Image();
+  im.onload=()=>{ const c=document.createElement("canvas"); c.width=W*2; c.height=H*2; const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    c.toBlob(b=>{ const u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=name.replace(/\s+/g,"_")+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }); }; im.src=url; }
+document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.png) png(b.dataset.png,b.dataset.name);
+  else if(b.dataset.dl){ const fm=document.createElement("form"); fm.method="post"; fm.action="/experiment/api/admin/download/"+b.dataset.dl; const i=document.createElement("input"); i.type="hidden"; i.name="token"; i.value=T; fm.appendChild(i); document.body.appendChild(fm); fm.submit(); fm.remove(); }
+  else if(b.id==="copy"){ const tsv=[...$("#t1").rows].map(r=>[...r.cells].map(c=>c.textContent).join("\t")).join("\n"); (navigator.clipboard?navigator.clipboard.writeText(tsv):Promise.reject()).then(()=>{b.textContent="복사됨"},()=>{b.textContent="이 브라우저에서는 복사 불가 — CSV를 쓰세요"}); }
+});
+$("#load").onclick=load; $("#tok").onkeydown=e=>{ if(e.key==="Enter") load(); }; if(sessionStorage.getItem("adm")) load();
+</script></body></html>

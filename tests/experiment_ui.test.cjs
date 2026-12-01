@@ -84,3 +84,33 @@ test('조건 D: 두벌식 자모 직접 입력 — 겹모음·겹받침·받침 
     assert.deepEqual(errors, []);
   } finally { await b.close(); }
 });
+
+test('컨트롤러 기본값 = 보고서 실험: 4조건×길이별 10문장(120), 모든 조건 같은 문장·섞인 순서, 순서 교차', { timeout: 60000 }, async () => {
+  const b = await launch();
+  try {
+    const plans = [];
+    for (const pid of ['P01', 'P02', 'P03', 'P04']) {
+      const page = await b.newPage();
+      await page.route('**/*', r => {
+        const u = new URL(r.request().url()).pathname;
+        if (u === '/experiment') return r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, '../app/static/experiment.html'), 'utf8') });
+        if (u === '/experiment/sentences.json') return r.fulfill({ contentType: 'application/json', body: fs.readFileSync(path.join(__dirname, '../app/static/experiment_sentences.json'), 'utf8') });
+        return r.fulfill({ json: { status: 'healthy', release: 't' } });
+      });
+      await page.goto('http://bci.test/experiment');
+      await page.fill('#pid', pid); await page.click('#go');
+      plans.push(await page.evaluate(() => { const S = JSON.parse(localStorage.getItem('exp_state')); return { order: S.order, sim: S.sim, plan: S.plan.filter(p => p.type === 'trial').map(p => [p.cond, p.mode, p.block, p.s.id]) }; }));
+      await page.close();
+    }
+    const p = plans[0];
+    assert.deepEqual(p.sim, { accuracy: 1, selectionMs: 0, seed: '2026', errModel: 'neighbour' });
+    const main = p.plan.filter(x => x[1] === 'main');
+    assert.equal(main.length, 120);
+    for (const c of 'ABCD') for (const L of ['short', 'medium', 'long']) assert.equal(main.filter(x => x[0] === c && x[2] === L).length, 10);
+    const ids = c => main.filter(x => x[0] === c).map(x => x[3]);
+    assert.deepEqual([...ids('A')].sort(), [...ids('D')].sort(), '모든 조건이 같은 30문장');
+    assert.notDeepEqual(ids('A'), ids('D'), '조건마다 문장 순서는 다르게');
+    assert.equal(new Set(plans.map(x => x.order[0])).size, 4, '참가자 4명이면 첫 조건이 모두 다름(균형 라틴 방격)');
+    assert.ok(plans.every(x => [...x.order].sort().join('') === 'ABCD'));
+  } finally { await b.close(); }
+});

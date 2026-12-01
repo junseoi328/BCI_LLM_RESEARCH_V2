@@ -13,7 +13,10 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
-from app.experiment_core import COLS, ID_RE, KINDS, export_csv, store, summary
+from app.experiment_core import COLS, ID_RE, KINDS, export_csv, results, store, summary
+from app.experiment_report import report as _report, table_csv
+
+REPORT_CSV = ("report_table", "report_stats")
 
 router = APIRouter(prefix="/experiment", tags=["experiment"])
 STATIC = Path(__file__).resolve().parents[1] / "static"
@@ -51,6 +54,11 @@ def admin_page():
     return FileResponse(STATIC / "experiment_admin.html", headers=NOCACHE)
 
 
+@router.get("/report")
+def report_page():
+    return FileResponse(STATIC / "experiment_report.html", headers=NOCACHE)
+
+
 @router.get("/sentences.json")
 def sentences():
     return FileResponse(STATIC / "experiment_sentences.json", headers=NOCACHE)
@@ -79,9 +87,17 @@ def admin_summary(x_admin_token: str | None = Header(None)):
     return summary(store())
 
 
+@router.get("/api/admin/report")
+def admin_report(x_admin_token: str | None = Header(None)):
+    _admin(x_admin_token)
+    return _report(results(store()))
+
+
 @router.get("/api/admin/export/{name}.csv")
 def admin_csv(name: str, x_admin_token: str | None = Header(None)):
     _admin(x_admin_token)
+    if name in REPORT_CSV:
+        return Response(table_csv(_report(results(store())), name), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
     if name not in (*COLS, "survey_results"):
         raise HTTPException(404, "없는 파일")
     return Response(export_csv(store(), name), media_type="text/csv; charset=utf-8",
@@ -99,9 +115,11 @@ async def admin_download(name: str, request: Request):
     if name == "raw.json":
         return Response(json.dumps({k: store().rows(k) for k in KINDS}, ensure_ascii=False), media_type="application/json",
                         headers={"Content-Disposition": 'attachment; filename="raw.json"'})
-    if name.removesuffix(".csv") not in (*COLS, "survey_results"):
-        raise HTTPException(404, "없는 파일")
     n = name.removesuffix(".csv")
+    if n in REPORT_CSV:
+        return Response(table_csv(_report(results(store())), n), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{n}.csv"'})
+    if n not in (*COLS, "survey_results"):
+        raise HTTPException(404, "없는 파일")
     return Response(export_csv(store(), n), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{n}.csv"'})
 
 
