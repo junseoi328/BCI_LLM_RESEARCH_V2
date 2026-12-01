@@ -136,3 +136,16 @@ def test_length_sets_syllable_ranges():
     for k, (lo, hi) in rng.items():
         assert len(d["length_sets"][k]) == 10
         assert all(lo <= len(re.sub(r"\s", "", x["text"])) <= hi for x in d["length_sets"][k]), k
+
+
+def test_length_sets_quality():
+    import json, re, statistics
+    d = json.load(open("app/static/experiment_sentences.json"))["length_sets"]
+    allt = [x["text"] for v in d.values() for x in v]
+    assert len(set(allt)) == 30 and not any(re.search(r"[A-Za-z0-9]", t) for t in allt)      # 중복·영문/숫자 없음(두벌식 한글 입력으로 칠 수 있어야 함)
+    for k, v in d.items():
+        r = [ex.jamo_count(x["text"]) / len(re.sub(r"\s", "", x["text"])) for x in v]
+        assert 2.0 <= min(r) and max(r) <= 3.0, k                                            # 음절당 자모 수가 비슷해야 길이만 달라진다
+        assert len({x["situation"] for x in v}) >= 5, k                                     # 상황이 한쪽으로 치우치지 않게
+    m = {k: statistics.mean(ex.jamo_count(x["text"]) for x in v) for k, v in d.items()}
+    assert m["short"] < m["medium"] < m["long"]

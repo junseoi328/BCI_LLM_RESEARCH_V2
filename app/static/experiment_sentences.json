@@ -1,5 +1,5 @@
 {
- "version": "sent-v3",
+ "version": "sent-v4",
  "practice": [
   {
    "id": "p1",
@@ -248,45 +248,45 @@
    },
    {
     "id": "sh03",
-    "text": "아파요",
+    "text": "많이 아파요",
     "partner": "medical_staff",
     "situation": "pain"
    },
    {
     "id": "sh04",
-    "text": "화장실 갈래",
+    "text": "화장실 가요",
     "partner": "caregiver",
     "situation": "home"
    },
    {
     "id": "sh05",
-    "text": "고마워요",
+    "text": "불 꺼 주세요",
     "partner": "family",
-    "situation": "general"
+    "situation": "home"
    },
    {
     "id": "sh06",
-    "text": "켜 주세요",
-    "partner": "family",
-    "situation": "entertainment"
+    "text": "일으켜 줘요",
+    "partner": "caregiver",
+    "situation": "positioning"
    },
    {
     "id": "sh07",
-    "text": "배고파요",
+    "text": "배가 고파요",
     "partner": "caregiver",
     "situation": "meal"
    },
    {
     "id": "sh08",
-    "text": "불 꺼 주세요",
-    "partner": "caregiver",
-    "situation": "home"
+    "text": "고마워요",
+    "partner": "family",
+    "situation": "general"
    },
    {
     "id": "sh09",
-    "text": "일어날래요",
-    "partner": "caregiver",
-    "situation": "positioning"
+    "text": "잠깐만요",
+    "partner": "friend",
+    "situation": "general"
    },
    {
     "id": "sh10",
@@ -310,113 +310,113 @@
    },
    {
     "id": "md03",
-    "text": "오늘 병원에 가요",
-    "partner": "family",
-    "situation": "hospital"
-   },
-   {
-    "id": "md04",
     "text": "창문 좀 열어 주세요",
     "partner": "family",
     "situation": "home"
    },
    {
-    "id": "md05",
+    "id": "md04",
     "text": "음악을 틀어 주세요",
     "partner": "friend",
     "situation": "entertainment"
    },
    {
-    "id": "md06",
-    "text": "따뜻한 차 마시고 싶어요",
+    "id": "md05",
+    "text": "따뜻한 물 마시고 싶어요",
     "partner": "family",
     "situation": "meal"
    },
    {
-    "id": "md07",
-    "text": "다리를 좀 움직여 주세요",
+    "id": "md06",
+    "text": "다리를 좀 주물러 주세요",
     "partner": "caregiver",
     "situation": "positioning"
    },
    {
-    "id": "md08",
+    "id": "md07",
     "text": "내일 몇 시에 오세요",
     "partner": "medical_staff",
     "situation": "schedule"
    },
    {
+    "id": "md08",
+    "text": "오늘 병원에 가나요",
+    "partner": "family",
+    "situation": "hospital"
+   },
+   {
     "id": "md09",
-    "text": "목이 마르고 입이 말라요",
-    "partner": "caregiver",
-    "situation": "meal"
+    "text": "조금만 쉬고 싶어요",
+    "partner": "family",
+    "situation": "general"
    },
    {
     "id": "md10",
-    "text": "조금 쉬고 싶어요",
-    "partner": "family",
-    "situation": "general"
+    "text": "가족에게 전화해 주세요",
+    "partner": "caregiver",
+    "situation": "emergency"
    }
   ],
   "long": [
    {
     "id": "lg01",
-    "text": "오늘 저녁에는 가족들과 같이 밥을 먹고 싶어요",
+    "text": "오른쪽 팔이 저려서 힘이 안 들어가요",
+    "partner": "medical_staff",
+    "situation": "pain"
+   },
+   {
+    "id": "lg02",
+    "text": "저녁에는 가족과 같이 밥 먹고 싶어요",
     "partner": "family",
     "situation": "meal"
    },
    {
-    "id": "lg02",
-    "text": "어제부터 오른쪽 팔이 계속 저려서 힘이 안 들어가요",
-    "partner": "medical_staff",
-    "situation": "pain"
-   },
-   {
     "id": "lg03",
-    "text": "다음 주 화요일 오전에 재활 치료 일정을 잡아 주세요",
-    "partner": "medical_staff",
-    "situation": "schedule"
-   },
-   {
-    "id": "lg04",
-    "text": "방이 너무 덥고 답답하니까 에어컨을 켜 주세요",
+    "text": "방이 너무 더우니까 에어컨 좀 켜 주세요",
     "partner": "caregiver",
     "situation": "home"
    },
    {
-    "id": "lg05",
-    "text": "친구한테 전화해서 이번 주말에 보자고 전해 주세요",
+    "id": "lg04",
+    "text": "친구한테 이번 주말에 보자고 전해 주세요",
     "partner": "family",
     "situation": "general"
    },
    {
-    "id": "lg06",
-    "text": "몸을 왼쪽으로 돌려 눕혀 주시면 훨씬 편할 것 같아요",
+    "id": "lg05",
+    "text": "몸을 왼쪽으로 돌려 눕혀 주시면 편해요",
     "partner": "caregiver",
     "situation": "positioning"
    },
    {
-    "id": "lg07",
-    "text": "좋아하는 드라마가 지금 시작하니까 채널을 바꿔 주세요",
+    "id": "lg06",
+    "text": "좋아하는 드라마 시작하니까 채널 바꿔 주세요",
     "partner": "family",
     "situation": "entertainment"
    },
    {
-    "id": "lg08",
-    "text": "밤에 자꾸 숨이 차서 잠을 못 자겠으니 의사 선생님께 말해 주세요",
+    "id": "lg07",
+    "text": "밤에 숨이 차서 잠을 못 자겠어요",
     "partner": "medical_staff",
     "situation": "emergency"
    },
    {
-    "id": "lg09",
-    "text": "이번 주에는 날씨가 좋으니 산책을 나가고 싶어요",
+    "id": "lg08",
+    "text": "날씨가 좋으니까 산책을 나가고 싶어요",
     "partner": "caregiver",
     "situation": "general"
    },
    {
-    "id": "lg10",
-    "text": "아침에 먹는 약이 너무 독해서 속이 안 좋아요",
+    "id": "lg09",
+    "text": "아침에 먹는 약 때문에 속이 안 좋아요",
     "partner": "medical_staff",
     "situation": "pain"
+   },
+   {
+    "id": "lg10",
+    "text": "다음 주 화요일에 재활 치료 받으러 가요",
+    "partner": "medical_staff",
+    "situation": "schedule"
    }
   ]
  }
