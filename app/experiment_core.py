@@ -269,7 +269,7 @@ def summary(st: Store) -> dict:
         "trials": len(allres), "timeouts": sum(1 for r in allres if r.get("status") == "timeout"), "aborted": sum(1 for r in allres if r.get("status") == "aborted"),
         "conditions": {c: {"n": len(rows), **{k: f(rows, k) for k in keys}} for c, rows in sorted(by.items())},
         "by_block": [{"exp_type": et, "block": bl, "condition": cd, "n": len(g), **{k: f(g, k) for k in keys + ["bigram_dice", "satisfaction"]}}
-                     for (et, bl, cd), g in sorted(_group(allres, lambda r: (r.get("exp_type", "fixed"), str(r.get("block", "")), r["condition"])).items()) if et != "fixed"],
+                     for (et, bl, cd), g in sorted(_group(allres, lambda r: (r.get("exp_type", "fixed"), str(r.get("block", "")), r["condition"])).items()) if et != "fixed" or bl],
         "by_participant": [{"participant_id": r["participant_id"], "condition": r["condition"], "sentence_id": r["sentence_id"], **{k: r.get(k) for k in keys}} for r in res],
         "by_length": [{"condition": c, "target_len": L, "n": len(g), **{k: f(g, k) for k in ("selections", "completion_ms", "kspc", "cer")}}
                       for c, rows in sorted(by.items()) for L in sorted({x["target_len"] for x in rows}) for g in [[x for x in rows if x["target_len"] == L]]],

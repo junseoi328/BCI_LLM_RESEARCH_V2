@@ -75,7 +75,8 @@ function makePlan(){
     plan.push({type:"intro",cond:c});
     if(etype==="fixed"){
       SENT.practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"practice")));
-      const set=SETS[(rot+i)%4]; SENT.sets[set].slice(0,nMain).forEach((s,k)=>plan.push(T(c,"main",s,k+1,set)));
+      if(S.fmode==="length") ["short","medium","long"].forEach(L=>SENT.length_sets[L].slice(0,nMain).forEach((s,k)=>plan.push(T(c,"main",s,k+1,L,{block:L}))));   // 짧은(3~5음절)·중간(6~10)·긴(11~) 각 nMain문장, 모든 조건이 같은 문장
+      else { const set=SETS[(rot+i)%4]; SENT.sets[set].slice(0,nMain).forEach((s,k)=>plan.push(T(c,"main",s,k+1,set))); }
     } else {
       SENT.free_practice.slice(0,nPr).forEach((s,k)=>plan.push(T(c,"practice",s,k+1,"free_practice")));
       for(let k=0;k<nMain;k++){ const s=SENT.free[(rot*2+i*nMain+k)%SENT.free.length]; plan.push(T(c,"main",s,k+1,"free")); }
@@ -95,7 +96,8 @@ function setup(){
   <div class="row"><div><label>Participant ID</label><input id="pid" placeholder="예: P01" maxlength="40"></div>
   <div><label>실험 유형</label><select id="etype">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
   <label>조건 (실험 2는 첫 번째로 체크한 하나만 사용)</label><div class="likert" id="conds">${Object.entries(COND).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${k==="D"&&false?"":"checked"}>${k} ${v}</label>`).join("")}</div>
-  <div class="row"><div><label>본 실험 문장 수(조건/블록당)</label><input id="nmain" type="number" value="6" min="1" max="6"></div><div><label>연습 문장 수</label><input id="npr" type="number" value="2" min="0" max="3"></div>
+  <div id="fmbox"><label>문장 구성 (실험 1)</label><select id="fmode"><option value="length">길이별: 짧은(3~5음절)·중간(6~10)·긴(11~) 각 N문장</option><option value="sets">문장 세트 회전(6문장×조건)</option></select></div>
+  <div class="row"><div><label>본 실험 문장 수(길이별·블록당·조건당)</label><input id="nmain" type="number" value="10" min="1" max="10"></div><div><label>연습 문장 수</label><input id="npr" type="number" value="2" min="0" max="3"></div>
   <div><label>문장당 제한 시간(초)</label><input id="limit" type="number" value="180" min="20"></div></div>
   <h2 style="margin-top:18px">Pseudo-online 설정</h2>
   <div class="row"><div><label>판독 정확도</label><select id="acc"><option value="1">100%</option><option value="0.9" selected>90%</option><option value="0.8">80%</option></select></div>
@@ -104,7 +106,8 @@ function setup(){
   <div><label>오류 모델</label><select id="errm"><option value="neighbour">인접 키(SSVEP 이웃 혼동)</option><option value="uniform">무작위 다른 키</option></select></div></div>
   <div id="lvbox" hidden><label>실험 2 수준 목록 — 선택시간(ms):정확도, 쉼표로 구분 (정확도 1 = 100%)</label><input id="lv" value="0:1,1000:1,2000:1,1000:0.8"><p class="sub">0ms는 점멸 없이 즉시 판독(사람 속도 기준), 같은 정확도에서 시간만 바꾸면 대기·점멸의 영향이, 같은 시간에서 정확도만 바꾸면 오판독의 영향이 분리됩니다.</p></div>
   <p class="warn" id="err"></p><div class="actions"><button id="go">실험 시작</button><a href="/experiment/admin" style="margin-left:auto">관리자 대시보드</a></div></div>`;
-  $("#etype").onchange=()=>{ const t=$("#etype").value; $("#lvbox").hidden=t!=="ssvep"; $("#nmain").value=t==="ssvep"?3:t==="free"?4:6; };
+  $("#etype").onchange=()=>{ const t=$("#etype").value; $("#lvbox").hidden=t!=="ssvep"; $("#fmbox").hidden=t!=="fixed"; $("#nmain").value=t==="ssvep"?3:t==="free"?4:$("#fmode").value==="length"?10:6; };
+  $("#fmode").onchange=()=>{ $("#nmain").value=$("#fmode").value==="length"?10:6; };
   if(old){ $("#resume").onclick=()=>next(true); $("#fresh").onclick=()=>{ S=null; LS.set("exp_state",null); setup(); }; }
   $("#go").onclick=()=>{
     const pid=$("#pid").value.trim(); if(!/^[A-Za-z0-9_.-]{1,40}$/.test(pid)){ $("#err").textContent="ID는 영문·숫자·_.- 만(최대 40자) 가능합니다"; return; }
@@ -113,10 +116,10 @@ function setup(){
     let levels=null;
     if(etype==="ssvep"){ conds=[conds[0]]; levels=$("#lv").value.split(",").map(x=>x.trim().split(":")).map(([a,b])=>({selectionMs:+a,accuracy:+b})).filter(l=>l.selectionMs>=0&&l.accuracy>0&&l.accuracy<=1);
       if(levels.length<2){ $("#err").textContent="수준을 2개 이상 입력하세요(예: 0:1,1000:1)"; return; } }
-    S={participant:pid,session:pid+"-"+uid(),etype,conds,levels,nMain:+$("#nmain").value,nPr:+$("#npr").value,h:hash(pid),plan:null,idx:0,
+    S={participant:pid,session:pid+"-"+uid(),etype,fmode:$("#fmode").value,conds,levels,nMain:+$("#nmain").value,nPr:+$("#npr").value,h:hash(pid),plan:null,idx:0,
        sim:{accuracy:+$("#acc").value,selectionMs:+$("#selms").value,seed:$("#seed").value,errModel:$("#errm").value},limit:+$("#limit").value,attempt:{}};
     S.plan=makePlan(); LS.set("exp_state",S);
-    rec("session","session-"+S.session,{exp_type:etype,order:S.order,conds,levels,n_main:S.nMain,sim:S.sim,limit:S.limit,...ver(),release:HEALTH.release,sentence_version:SENT.version,ua:navigator.userAgent});
+    rec("session","session-"+S.session,{exp_type:etype,fmode:S.fmode,order:S.order,conds,levels,n_main:S.nMain,sim:S.sim,limit:S.limit,...ver(),release:HEALTH.release,sentence_version:SENT.version,ua:navigator.userAgent});
     next();
   };
 }

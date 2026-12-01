@@ -1,5 +1,5 @@
 {
- "version": "sent-v2",
+ "version": "sent-v3",
  "practice": [
   {
    "id": "p1",
@@ -231,5 +231,193 @@
    "situation": "home",
    "prompt": "가족이 '필요한 거 없어요?'라고 묻습니다. 필요한 것을 말해 보세요."
   }
- ]
+ ],
+ "length_sets": {
+  "short": [
+   {
+    "id": "sh01",
+    "text": "물 주세요",
+    "partner": "family",
+    "situation": "meal"
+   },
+   {
+    "id": "sh02",
+    "text": "추워요",
+    "partner": "caregiver",
+    "situation": "home"
+   },
+   {
+    "id": "sh03",
+    "text": "아파요",
+    "partner": "medical_staff",
+    "situation": "pain"
+   },
+   {
+    "id": "sh04",
+    "text": "화장실 갈래",
+    "partner": "caregiver",
+    "situation": "home"
+   },
+   {
+    "id": "sh05",
+    "text": "고마워요",
+    "partner": "family",
+    "situation": "general"
+   },
+   {
+    "id": "sh06",
+    "text": "켜 주세요",
+    "partner": "family",
+    "situation": "entertainment"
+   },
+   {
+    "id": "sh07",
+    "text": "배고파요",
+    "partner": "caregiver",
+    "situation": "meal"
+   },
+   {
+    "id": "sh08",
+    "text": "불 꺼 주세요",
+    "partner": "caregiver",
+    "situation": "home"
+   },
+   {
+    "id": "sh09",
+    "text": "일어날래요",
+    "partner": "caregiver",
+    "situation": "positioning"
+   },
+   {
+    "id": "sh10",
+    "text": "도와주세요",
+    "partner": "other",
+    "situation": "emergency"
+   }
+  ],
+  "medium": [
+   {
+    "id": "md01",
+    "text": "허리가 너무 아파요",
+    "partner": "caregiver",
+    "situation": "pain"
+   },
+   {
+    "id": "md02",
+    "text": "베개를 높여 주세요",
+    "partner": "caregiver",
+    "situation": "positioning"
+   },
+   {
+    "id": "md03",
+    "text": "오늘 병원에 가요",
+    "partner": "family",
+    "situation": "hospital"
+   },
+   {
+    "id": "md04",
+    "text": "창문 좀 열어 주세요",
+    "partner": "family",
+    "situation": "home"
+   },
+   {
+    "id": "md05",
+    "text": "음악을 틀어 주세요",
+    "partner": "friend",
+    "situation": "entertainment"
+   },
+   {
+    "id": "md06",
+    "text": "따뜻한 차 마시고 싶어요",
+    "partner": "family",
+    "situation": "meal"
+   },
+   {
+    "id": "md07",
+    "text": "다리를 좀 움직여 주세요",
+    "partner": "caregiver",
+    "situation": "positioning"
+   },
+   {
+    "id": "md08",
+    "text": "내일 몇 시에 오세요",
+    "partner": "medical_staff",
+    "situation": "schedule"
+   },
+   {
+    "id": "md09",
+    "text": "목이 마르고 입이 말라요",
+    "partner": "caregiver",
+    "situation": "meal"
+   },
+   {
+    "id": "md10",
+    "text": "조금 쉬고 싶어요",
+    "partner": "family",
+    "situation": "general"
+   }
+  ],
+  "long": [
+   {
+    "id": "lg01",
+    "text": "오늘 저녁에는 가족들과 같이 밥을 먹고 싶어요",
+    "partner": "family",
+    "situation": "meal"
+   },
+   {
+    "id": "lg02",
+    "text": "어제부터 오른쪽 팔이 계속 저려서 힘이 안 들어가요",
+    "partner": "medical_staff",
+    "situation": "pain"
+   },
+   {
+    "id": "lg03",
+    "text": "다음 주 화요일 오전에 재활 치료 일정을 잡아 주세요",
+    "partner": "medical_staff",
+    "situation": "schedule"
+   },
+   {
+    "id": "lg04",
+    "text": "방이 너무 덥고 답답하니까 에어컨을 켜 주세요",
+    "partner": "caregiver",
+    "situation": "home"
+   },
+   {
+    "id": "lg05",
+    "text": "친구한테 전화해서 이번 주말에 보자고 전해 주세요",
+    "partner": "family",
+    "situation": "general"
+   },
+   {
+    "id": "lg06",
+    "text": "몸을 왼쪽으로 돌려 눕혀 주시면 훨씬 편할 것 같아요",
+    "partner": "caregiver",
+    "situation": "positioning"
+   },
+   {
+    "id": "lg07",
+    "text": "좋아하는 드라마가 지금 시작하니까 채널을 바꿔 주세요",
+    "partner": "family",
+    "situation": "entertainment"
+   },
+   {
+    "id": "lg08",
+    "text": "밤에 자꾸 숨이 차서 잠을 못 자겠으니 의사 선생님께 말해 주세요",
+    "partner": "medical_staff",
+    "situation": "emergency"
+   },
+   {
+    "id": "lg09",
+    "text": "이번 주에는 날씨가 좋으니 산책을 나가고 싶어요",
+    "partner": "caregiver",
+    "situation": "general"
+   },
+   {
+    "id": "lg10",
+    "text": "아침에 먹는 약이 너무 독해서 속이 안 좋아요",
+    "partner": "medical_staff",
+    "situation": "pain"
+   }
+  ]
+ }
 }

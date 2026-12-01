@@ -127,3 +127,12 @@ def test_free_intent_and_ssvep_block_summary(tmp_path):
     bb = {(r["exp_type"], r["block"]): r for r in s["by_block"]}
     assert bb[("free", "")]["cer"] == 0 and bb[("free", "")]["bigram_dice"] == 1 and bb[("free", "")]["satisfaction"] == 6   # 의도가 기준
     assert ("ssvep", "1000ms/80%") in bb and all(r["exp_type"] != "fixed" for r in s["by_block"])
+
+
+def test_length_sets_syllable_ranges():
+    import json, re
+    d = json.load(open("app/static/experiment_sentences.json"))
+    rng = {"short": (3, 5), "medium": (6, 10), "long": (11, 99)}
+    for k, (lo, hi) in rng.items():
+        assert len(d["length_sets"][k]) == 10
+        assert all(lo <= len(re.sub(r"\s", "", x["text"])) <= hi for x in d["length_sets"][k]), k
