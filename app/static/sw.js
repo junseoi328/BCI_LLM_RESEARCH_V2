@@ -2,7 +2,7 @@
    페이지: 네트워크가 1.5초 안에 오면 새 것, 아니면(서버가 자는 중) 저장본을 바로 연다.
    사전(dict.txt?v=해시): 내용마다 주소가 다르므로 캐시 먼저, 새 해시를 받으면 옛 사전은 지운다.
    글꼴(Pretendard·Noto Serif KR)·아이콘: 캐시 먼저. 후보 조회(/predict 등)는 건드리지 않는다 — 오프라인이면 단어 후보만 쓴다. */
-const CACHE = "esim-v3";
+const CACHE = "esim-v4";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(

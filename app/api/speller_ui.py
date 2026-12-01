@@ -78,7 +78,8 @@ MANIFEST = {
     "theme_color": "#B1DCB0",
     "lang": "ko",
     "description": "초성만으로 문장을 만드는 BCI·AAC 의사소통 스펠러",
-    "icons": [{"src": "/speller/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}],
+    "icons": [{"src": "/speller/icon.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+              {"src": "/speller/icon.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],   # 전체가 꽉 찬 정사각형(로고는 안전 영역 안)
 }
 
 
