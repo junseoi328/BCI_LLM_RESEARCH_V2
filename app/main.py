@@ -11,6 +11,7 @@ from app.api.speller_ui import router as speller_ui_router
 from app.api.news import router as news_router
 from app.api.experiment import router as experiment_router
 from app.api.experiment_center import router as experiment_center_router
+from app.api.bench import router as bench_router
 from app.api.autotoggle import router as autotoggle_router
 from app.api.predict import router as predict_router
 from app.api.session import router as session_router
@@ -40,6 +41,7 @@ app.include_router(experiment_center_router)
 app.include_router(speller_ui_router)
 app.include_router(news_router)
 app.include_router(experiment_router)
+app.include_router(bench_router)
 
 @app.get("/")
 def root():

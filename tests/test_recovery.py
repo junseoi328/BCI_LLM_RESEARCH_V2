@@ -186,3 +186,14 @@ def test_habitual_store_tiered_fallback(tmp_path):
     # no data for (family, positioning) -> falls back to partner-wide, still finds 고마워
     fallback = store.top_tiered(partner="family", situation="positioning", limit=5)
     assert "고마워" in [t for t, _ in fallback]
+
+
+def test_predict_accepts_spelled_syllable_inside_bci_input():
+    """클라이언트는 '없음'으로 완성한 글자를 bci_input 에 그대로 넣는다 — 같은 자리의 spelled_syllables 와 맞으면 초성으로 보고 처리."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    ok = c.post("/predict", json={"bci_input": "물ㅈ", "spelled_syllables": {"0": "물"}})
+    assert ok.status_code == 200
+    assert c.post("/predict", json={"bci_input": "물ㅈ"}).status_code == 422                       # 고정 글자 정보 없으면 기존대로 거부
+    assert c.post("/predict", json={"bci_input": "밥ㅈ", "spelled_syllables": {"0": "물"}}).status_code == 422   # 불일치 거부

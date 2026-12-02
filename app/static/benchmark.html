@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이심전심 자동 실험 (PDSP)</title>
+<style>
+:root{--bg:#EEF4EE;--card:#fff;--ink:#20221F;--sub:#5B635D;--line:#D7E1D8;--g:#3C7D5E;--gl:#E7F2EC;--red:#B3412E;--amb:#9A6A12}
+@media(prefers-color-scheme:dark){:root{--bg:#161A17;--card:#1F2521;--ink:#E8EEE9;--sub:#A5AEA7;--line:#334038;--g:#7FC8A0;--gl:#25362C;--red:#E58A78;--amb:#E0B050}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:21px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}.sub{color:var(--sub);font-size:13px}
+label{display:block;margin:8px 0 3px;font-weight:600;font-size:13px}input,select,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit}
+input[type=checkbox]{width:auto}.chk{display:inline-flex;gap:5px;align-items:center;margin:2px 10px 2px 0;font-weight:400}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}button{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--g)}button.danger{border-color:var(--red);background:transparent;color:var(--red)}button:disabled{opacity:.45;cursor:default}
+.bar{height:9px;background:var(--gl);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);width:0}
+.note{background:var(--gl);border-radius:10px;padding:8px 12px;font-size:13px}.warn{color:var(--red)}.amb{color:var(--amb)}.ok{color:var(--g)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;white-space:nowrap}.scroll{overflow:auto;max-height:340px}
+iframe{width:100%;height:min(70vh,760px);border:1px solid var(--line);border-radius:12px;background:#fff}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.target{font-size:26px;font-weight:700}.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}.figs svg{width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+details summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<div class="card"><h1>이심전심 자동 실험 <small class="sub" id="ver">v3.28.0</small></h1>
+<div class="note">자동 모드의 에이전트는 <b>목표 문장을 아는 평가용 입력자</b>입니다(실제 사용자 아님). 목표 문장은 이 화면에만 있고 Speller·추천 엔진에는 가지 않습니다. 자동 실행의 경과 시간은 BCI 실측이 아니며,
+<b>예상 BCI 시간 = 선택 수 × 선택 시간 + 중복 없는 AI 대기</b>를 함께 기록합니다. 실제 Speller·추천 엔진으로 얻은 값만 저장합니다(가상 결과 없음).</div>
+<div id="srv" class="sub" style="margin-top:8px"></div></div>
+
+<div class="card"><h2>1 · 설정</h2>
+<div class="row">
+<div><label>연구자 토큰 (EXPERIMENT_ADMIN_TOKEN)</label><input id="tok" type="password" autocomplete="off" placeholder="서버에 설정한 값"><div class="sub" id="tokst">미확인</div></div>
+<div><label>실험자 라벨 (operator_id, 익명)</label><input id="op" value="auto01" maxlength="40"></div>
+<div><label>실행 ID (run_id) — 같은 값으로 재개</label><input id="run" maxlength="40"></div>
+<div><label>반복 번호(repeat) 개수</label><input id="rep" type="number" min="1" max="20" value="1"></div>
+<div><label>모드</label><select id="mode"><option value="auto">자동(에이전트)</option><option value="manual">수동(사람이 입력)</option></select></div>
+<div><label>실험</label><select id="exp"><option value="1">실험 1 (Direct · Initial · Auto Toggle)</option><option value="2">실험 2 (Initial · Auto Toggle · Hybrid)</option><option value="3">실험 3 (Hybrid × 문맥 조건)</option></select></div>
+<div><label>선택 시간 (초/선택, 예상 BCI)</label><input id="selsec" type="number" step="0.1" min="0.1" value="3"></div>
+<div><label>시행당 추천 호출 상한</label><input id="cap" type="number" min="1" value="60"></div>
+<div><label>전체 호출 상한(초과 시 중단)</label><input id="tcap" type="number" min="1" value="3000"></div>
+<div><label>AI 확인 간격 (초성 N개마다 AI 응답 대기)</label><input id="aiev" type="number" min="1" max="9" value="2"></div>
+<div><label>시행 제한: 시간(초) / 선택 수</label><div style="display:flex;gap:6px"><input id="tlim" type="number" value="180"><input id="slim" type="number" value="100"></div></div>
+<div><label>대화 상대(고정)</label><select id="partner"><option value="family">가족</option><option value="caregiver">보호자·간병인</option><option value="medical_staff">의료진</option><option value="friend">친구</option></select></div>
+</div>
+<label>입력 방식(조건)</label><div id="conds"></div>
+<label>문장 (기본 = 첨부 sentences.json 30문장)</label><div id="sents" class="scroll" style="max-height:160px"></div>
+<div class="actions"><button class="ghost" id="allS">전체</button><button class="ghost" id="noS">해제</button><span class="sub">시행 순서는 run_id 시드로 무작위(기록됨). 시행 ID는 run·입력방식·문장·반복으로 고정되어 재개 시 중복 저장되지 않습니다.</span></div></div>
+
+<div class="card" id="c3"><h2>2 · 실험 3 문장 선정 (실험 1·2 결과 기반)</h2>
+<div class="sub">실패 문장 10개(부족하면 실제 수만 기록) + 고부담 성공 문장 10개(KSPC=선택 수/음절 순, 중복 제거) + 유사 신규 문장 10개(업로드). 부족한 실패는 고부담으로 보충하고 원래 분류를 기록합니다. 정답 문구가 문맥에 들어 있으면 거부합니다.</div>
+<label>문맥·신규 문장 업로드(JSON 배열) — <code>{"sentence_id","target"(신규만),"length_group"(신규만),"conversation":[{"who":"partner|me","text"}],"situation":"meal"}</code></label>
+<textarea id="ctxjson" rows="4" placeholder='[{"sentence_id":"S01","conversation":[{"who":"partner","text":"목마르세요?"}],"situation":"meal"}]'></textarea>
+<div class="actions"><button id="selBtn" class="ghost">실험 1·2 결과로 후보 선정</button><button id="apprBtn" disabled>선정 문장 승인</button><span id="selst" class="sub"></span></div>
+<div class="scroll"><table id="seltb"></table></div></div>
+
+<div class="card"><h2>3 · 실행</h2>
+<div class="actions"><button id="pilot">파일럿 (3~5문장)</button><input id="pn" type="number" min="3" max="5" value="3" style="width:70px"><button id="full" disabled>전체 실행</button><button id="stop" class="danger" disabled>중지</button>
+<span class="sub">전체 실행은 파일럿 검증 통과 + 호출 수·비용 확인 후에만 열립니다.</span></div>
+<div id="gate" class="sub" style="margin-top:8px"></div>
+<div style="margin-top:8px"><label style="display:inline-flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="okcost"> 아래 예상 호출 수·비용을 확인했고 전체 실행을 승인합니다</label>
+<label style="display:inline-block;margin-left:12px;font-weight:400">호출당 단가(원, 선택)</label> <input id="price" type="number" step="0.1" style="width:90px"></div>
+<div class="bar" style="margin-top:10px"><i id="pbar"></i></div>
+<div id="prog" class="sub" style="margin-top:4px">대기 중</div><div id="curt" class="target"></div><div id="err" class="warn sub"></div>
+<div class="actions" id="manualbar" hidden><button id="giveup" class="danger">이 문장 포기(aborted)</button><span class="sub">수동 모드: 아래 화면에서 직접 입력하세요. 정답 일치 시 자동으로 완료됩니다.</span></div>
+<div id="stage" style="margin-top:10px"></div></div>
+
+<div class="card"><h2>4 · 결과 · 검증</h2>
+<div class="actions"><button id="srvload" class="ghost">서버 기록 불러오기</button>
+<button id="dlx">Excel(서버 전체)</button><button id="dlxl" class="ghost">Excel(이 브라우저)</button><button id="dlf" class="ghost">Figure SVG(zip)</button><button id="dlj" class="ghost">results.json</button><button id="clr" class="danger">이 브라우저 기록 지우기</button><span id="qn" class="sub"></span></div>
+<h2 style="margin-top:14px">시행별 측정 검증</h2><div class="scroll"><table id="vtb"></table></div>
+<h2 style="margin-top:14px">요약 (파일럿 제외 · 실패 포함 성공률)</h2><div class="scroll"><table id="stb"></table></div>
+<h2 style="margin-top:14px">Figure</h2><div class="sub">막대 = 성공 시행의 문장별 평균의 평균, 오차막대 = 문장 간 SD. PNG는 이 브라우저에서 변환합니다.</div><div class="figs" id="figs"></div></div>
+</main>
+<form id="dlform" method="post" target="_blank" hidden><input name="token"><input name="data"></form>
+<script src="/experiment/bench/file/benchmark_logger.js"></script><script src="/experiment/bench/file/bench_agent.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const syl=s=>[...String(s)].filter(c=>c>="가"&&c<="힣").length, norm=TrialLogger.norm, A=BenchAgent;
+const SP={Direct:{cond:"D",ex:"1"},Initial:{cond:"I",ex:"1,2"},AutoToggle:{cond:"A",ex:"1,2"},Hybrid:{cond:"C",ex:"2"}};
+const EXPC={"1":["Direct","Initial","AutoToggle"],"2":["Initial","AutoToggle","Hybrid"],"3":["None","Conversation","Situation","Both"]};
+const CTXN={None:"None",Conversation:"Conversation",Situation:"Situation",Both:"Both"};
+let SENT=[], HEALTH={}, ROWS=LS.get("bench_rows",[]), PEND=LS.get("bench_pend",[]), MEM={events:[],api:[],sent:{}}, CTX=LS.get("bench_ctx",{}), SEL3=LS.get("bench_sel3",null), cur=null, stopFlag=false, running=false, calls=0, PILOT=LS.get("bench_pilot",null), VER=LS.get("bench_ver",[]);
+const val=id=>$("#"+id).value, num=id=>+$("#"+id).value;
+const hdr=()=>({"X-Admin-Token":val("tok"),"Content-Type":"application/json"});
+const mock=()=>!!HEALTH.mock_mode;
+
+/* ---------- 설정 화면 ---------- */
+function drawConds(){ const ex=val("exp"); $("#conds").innerHTML=EXPC[ex].map(c=>`<label class="chk"><input type="checkbox" class="cc" value="${c}" checked> ${c==="Hybrid"&&ex!=="3"?"Hybrid (Initial+없음 보완)":c}</label>`).join("");
+  $("#c3").style.display=ex==="3"?"":"none"; drawSents(); }
+function drawSents(){ const ex=val("exp"), list=ex==="3"?(SEL3&&SEL3.appr?SEL3.items:[]):SENT;
+  $("#sents").innerHTML=list.map(s=>`<label class="chk"><input type="checkbox" class="sc" value="${esc(s.sentence_id)}" checked> ${esc(s.sentence_id)} <small class="sub">${esc(s.length_group)} ${s.syllables}음절${s.group?" · "+esc(s.group):""}</small> ${esc(s.target)}</label>`).join("")||'<span class="sub">실험 3: 아래 2번에서 문장을 선정·승인하세요.</span>'; }
+const chosenConds=()=>[...document.querySelectorAll(".cc:checked")].map(x=>x.value), chosenSents=()=>{ const ids=new Set([...document.querySelectorAll(".sc:checked")].map(x=>x.value)); const ex=val("exp"); return (ex==="3"?(SEL3&&SEL3.appr?SEL3.items:[]):SENT).filter(s=>ids.has(s.sentence_id)); };
+$("#exp").onchange=drawConds; $("#allS").onclick=()=>document.querySelectorAll(".sc").forEach(x=>x.checked=true); $("#noS").onclick=()=>document.querySelectorAll(".sc").forEach(x=>x.checked=false);
+
+/* ---------- 계획 ---------- */
+function ctxFor(s,cc){ const c=CTX[s.sentence_id]||{conversation:s.conversation||[],situation:s.situation||"general"}; return {conversation:/Conversation|Both/.test(cc)?(c.conversation||[]):[],situation:/Situation|Both/.test(cc)?(c.situation||"general"):"general"}; }
+function plan({sents,conds,repeats,pilot}){
+  const ex=val("exp"), run=val("run")+(pilot?"-p":""), items=[];
+  for(const s of sents) for(const c of conds) for(let r=1;r<=repeats;r++){
+    const sp=ex==="3"?"Hybrid":c, cc=ex==="3"?c:"", id=[run,ex==="3"?"x3":"",sp,cc,s.sentence_id,"r"+r].filter(Boolean).join(".");
+    items.push({trial_id:id,experiment:ex==="3"?"3":SP[sp].ex,speller:sp,context_condition:cc,repeat:r,s,pilot:!!pilot,run});
+  }
+  const R=rng(hash(run+"|shuffle")); for(let i=items.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+  return items;
+}
+function pilotSents(n){ const score=s=>[...s.target].reduce((a,c)=>{ const p=A.parse(c)[0]?.[0]; return a+(p?(A.TENSE[p.l]?1:0)+(A.CV[p.v]?1:0)+(A.CT[p.t]?1:0)+(p.t?.5:0):0); },0)+(/\s/.test(s.target)?1:0);
+  const g={Short:[],Medium:[],Long:[]}; SENT.forEach(s=>(g[s.length_group]||[]).push(s)); Object.values(g).forEach(a=>a.sort((x,y)=>score(y)-score(x)||x.sentence_id.localeCompare(y.sentence_id)));
+  const out=[],order=["Short","Medium","Long"]; for(let i=0;out.length<n&&i<30;i++){ const s=g[order[i%3]][Math.floor(i/3)]; if(s) out.push(s); } return out; }
+
+/* ---------- iframe RPC ---------- */
+let rid=0, pend={};
+addEventListener("message",e=>{ if(e.origin!==location.origin||!e.data||e.data.exp!==1||!cur||e.source!==cur.win) return; const {kind,data}=e.data;
+  if(kind==="loaded") cur.onloaded&&cur.onloaded();
+  else if(kind==="ready") cur.onready&&cur.onready();
+  else if(kind==="ack"||kind==="snap"){ const p=pend[data.id]; if(p){ delete pend[data.id]; clearTimeout(p.to); p.res(data); } }
+  else if(kind==="event"&&cur.log){ const d=data, dec=d.decoded||{}; cur.nsel++; cur.lastEv=cur.log.clock(); cur.log.log(`${dec.t}:${dec.v}`,true,d.input_before,d.input_after,{label:dec.label,intended:d.intended,misdecode:d.misdecode,selected:d.selected,rank:d.selected_rank,seq:d.seq},d.t_ms); }
+  else if(kind==="prediction"&&cur.log) cur.log.log("candidates",false,data.input_before,data.initials,{candidates:data.candidates,source:data.source,latency_ms:data.latency_ms},data.t_ms);
+  else if(kind==="api"&&cur.log){ calls++; cur.log.logApi(data); cur.log.log(data.ok?"api_response":"api_error",false,data.ini_start,data.ini_end||"",{n:data.id,url:data.url,status:data.status,ms:data.t_end-data.t_start,model:data.model,n_candidates:data.n_candidates,error:data.error},data.t_end); if(!data.ok&&!data.aborted&&data.error!=="call_cap") cur.apiErr=data.error; }
+});
+const send=(type,o={})=>new Promise(res=>{ const id=++rid; pend[id]={res,to:setTimeout(()=>{ delete pend[id]; res({ok:false,err:"rpc_timeout",snap:cur&&cur.snap}); },8000)}; cur.win.postMessage({exp:1,type,id,...o},location.origin); });
+const snap=async()=>{ const r=await send("snap"); if(r.snap) cur.snap=r.snap; return cur.snap; };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 시행 실행 ---------- */
+async function runTrial(it){
+  const s=it.s, ex=it.experiment, mode=val("mode"), sp=it.speller, selSec=num("selsec"), tlim=num("tlim")*1000, slim=num("slim");
+  const ctx=ex==="3"?ctxFor(s,it.context_condition):{conversation:[],situation:"general"};
+  const fr=document.createElement("iframe"); fr.src="/speller?exp=1&bench=1"; $("#stage").replaceChildren(fr);
+  cur={win:null,log:null,nsel:0,actions:0,snap:null,apiErr:null,it,pw:0};
+  const meta={operator_id:val("op"),run_id:it.run,trial_id:it.trial_id,experiment:ex,repeat:it.repeat,sentence_id:s.sentence_id,target:s.target,length_group:s.length_group,syllables:s.syllables,speller:sp,
+    context_condition:it.context_condition,model:HEALTH.generator_model||"",prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`};
+  const loaded=new Promise(r=>cur.onloaded=r), ready=new Promise(r=>cur.onready=r);
+  cur.win=fr.contentWindow; await Promise.race([loaded,sleep(15000)]); cur.win=fr.contentWindow;
+  const t0=performance.now(); cur.win.postMessage({exp:1,type:"start",cfg:{cond:SP[sp].cond,bench:1,accuracy:1,selectionMs:0,seed:hash(it.run),errModel:"neighbour",participant_id:val("op"),trial_id:it.trial_id,partner:val("partner"),situation:ctx.situation,cap:num("cap"),ctx:{partner:val("partner"),situation:ctx.situation,conversation:ctx.conversation}}},location.origin);
+  const ok=await Promise.race([ready.then(()=>1),sleep(20000).then(()=>0)]);
+  if(!ok) return fin("aborted","speller_not_ready");
+  cur.log=new TrialLogger({...meta,mode,seed:hash(it.run),ai_every:num("aiev"),pilot:it.pilot,mock:mock(),t_start_abs:performance.timeOrigin+performance.now()});
+  await snap(); cur.log.log("start",false,"","",null,performance.timeOrigin+performance.now());   // 시작 버튼 제외: 'ready' 시점이 시각 0
+  const left=()=>cur.log.clock()-cur.log.start;
+  const limit=()=>left()>tlim?"timeout":(cur.nsel>=slim?"selection_limit":(calls>num("tcap")?"aborted":null));
+  let status=null, note="";
+  if(mode==="manual"){
+    $("#manualbar").hidden=false; cur.giveup=false;   // 완료 = 마지막 ✓(문장 확정)까지. Direct 는 확정 키가 없어 글자가 곧 출력
+    while(!status){ await sleep(300); const sn=await snap(); if(norm(sn.out)===norm(s.target)&&!sn.ini&&norm(sn.out)&&(sp==="Direct"||!sn.committed)) status="submitted"; else if(cur.giveup) status="aborted"; else status=limit(); if(stopFlag&&!status){ status="aborted"; note="stopped"; } }
+    $("#manualbar").hidden=true; await sleep(350); if(status==="submitted") cur.endClock=cur.lastEv;   // 마지막 선택 이벤트가 도착할 때까지 기다린 뒤, 종료 시각은 마지막 선택 시점으로
+  } else if(sp==="Direct"||sp==="AutoToggle"){
+    const keys=sp==="Direct"?A.directKeys(s.target):A.autoKeys(s.target); cur.plan=keys.length;
+    for(const k of keys){ status=limit()||(stopFlag?"aborted":null); if(status){ note=stopFlag?"stopped":(calls>num("tcap")?"total_cap":""); break; }
+      const a=await send("act",{act:k}); if(!a.ok){ status="aborted"; note=`key ${k.t}:${k.v} ${a.err}`; break; } cur.actions++; cur.snap=a.snap; }
+    if(!status){ const sn=await snap(); status="submitted"; if(norm(sn.out)!==norm(s.target)) note="output_mismatch"; }
+  } else {   // Initial / Hybrid — 화면에 실제 뜬 후보만 보고 고른다
+    const mem={waited:{}}; let sn=await snap();
+    for(let guard=0;guard<400;guard++){
+      status=limit()||(stopFlag?"aborted":null); if(status){ note=stopFlag?"stopped":(calls>num("tcap")?"total_cap":""); break; }
+      if(cur.apiErr&&!sn.ai.inflight){ status="api_error"; note=cur.apiErr; break; }
+      const r=A.step(sp,s.target,sn,mem,{aiEvery:num("aiev")});
+      if(r.act){ const a=await send("act",{act:r.act}); if(!a.ok){ status="aborted"; note=`key ${r.act.t}:${r.act.v} ${a.err}`; break; } cur.actions++; sn=cur.snap=a.snap; }
+      else if(r.wait){ mem.waited[r.key]=1; cur.log.beginBlockedWait(); const w0=cur.log.clock();
+        while(cur.log.clock()-w0<20000){ sn=await snap(); if(!sn.ai.inflight&&!sn.ai.debounce) break; await sleep(60); }
+        cur.log.endBlockedWait(); cur.log.log("ai_wait",false,"","",{ms:cur.log.clock()-w0},performance.timeOrigin+performance.now()); sn=await snap(); }
+      else if(r.done){ status="submitted"; break; }
+      else { status=r.fail==="no_candidate"?"no_candidate":"aborted"; note=r.fail; break; }
+    }
+    if(!status){ status="aborted"; note="guard"; }
+  }
+  return fin(status,note);
+  async function fin(st,nt){
+    let out="",pending=""; if(cur.win){ const sn=await snap(); out=sn&&sn.out||""; pending=sn&&sn.ini||""; }
+    if(!cur.log) cur.log=new TrialLogger({...meta,mode,seed:0,pilot:it.pilot,mock:mock()});
+    const st2=(st==="submitted"&&pending)?"aborted":st;
+    const row=cur.log.finish(out,st2,selSec,{t_end_abs:performance.timeOrigin+performance.now(),pending_initials:pending,note:nt,agent_actions:mode==="auto"?cur.actions:null,select_events:cur.nsel,plan_keys:cur.plan??null,call_cap:num("cap"),sentence_group:s.group||"",orig_group:s.orig_group||""},cur.endClock??null);
+    row.verify=verify(row,cur.log); cur.win&&cur.win.postMessage({exp:1,type:"stop"},location.origin); $("#stage").replaceChildren(); const c=cur; cur=null; return {row,events:c.log.events,api:c.log.api,sentence:{sentence_id:s.sentence_id,group:s.group||"base",orig_group:s.orig_group||"",length_group:s.length_group,target:s.target,syllables:s.syllables,conversation:ctx.conversation,situation:ctx.situation,new:!!s.new}};
+  }
+}
+/* 측정 검증: 선택 수 = iframe 선택 이벤트 수 = (자동) 에이전트 동작 수 = (Direct/Auto) 계획 키 수, 시간 일관성 */
+function verify(r,log){ const n=[]; const sel=log.events.filter(e=>e.selection).length;
+  if(sel!==r.select_events) n.push(`선택이벤트 ${sel}≠${r.select_events}`);
+  if(r.agent_actions!=null&&r.agent_actions!==sel) n.push(`에이전트 ${r.agent_actions}≠이벤트 ${sel}`);
+  if(r.plan_keys!=null&&r.status==="submitted"&&r.plan_keys!==sel) n.push(`계획 ${r.plan_keys}≠${sel}`);
+  const last=log.events.filter(e=>e.selection).slice(-1)[0]; if(last&&last.elapsed_ms/1000>r.elapsed_sec+0.001) n.push("마지막 선택이 종료 이후");
+  if(r.ai_wait_sec>r.elapsed_sec+0.001) n.push("AI 대기>경과");
+  if(r.status==="submitted"&&!r.success) n.push("출력≠정답(실패로 기록)");
+  const seqs=log.events.map(e=>e.elapsed_ms); if(seqs.some((v,i)=>i&&v<seqs[i-1])) n.push("시간 역행");
+  return {ok:!n.length||(n.length===1&&n[0].startsWith("출력≠정답")),notes:n};
+}
+
+/* ---------- 저장 ---------- */
+function keep(res){ const {row,events,api,sentence}=res; row.mock=row.mock||mock(); ROWS=ROWS.filter(r=>r.trial_id!==row.trial_id); ROWS.push(row); LS.set("bench_rows",ROWS);
+  MEM.events=MEM.events.filter(e=>e.trial_id!==row.trial_id).concat(events); MEM.api=MEM.api.filter(a=>a.trial_id!==row.trial_id).concat(api); MEM.sent[sentence.sentence_id+"|"+sentence.group]=sentence;
+  if(!row.mock){ PEND.push({trial:row,events,api,sentence}); LS.set("bench_pend",PEND.slice(-40)); } flush(); }
+let flushing=false;
+async function flush(){ if(flushing||!PEND.length||!val("tok")) return; flushing=true;
+  try{ while(PEND.length){ const r=await fetch("/experiment/bench/trial",{method:"POST",headers:hdr(),body:JSON.stringify(PEND[0])}); if(r.ok||r.status===422||r.status===413){ PEND.shift(); LS.set("bench_pend",PEND); } else break; } }catch(e){} flushing=false; $("#qn").textContent=PEND.length?`서버 전송 대기 ${PEND.length}건`:"서버 저장됨"+(ROWS.some(r=>r.mock)?" (mock 시행은 서버에 저장하지 않음)":""); }
+setInterval(flush,3000);
+
+/* ---------- 실행 제어 ---------- */
+function setBusy(b){ running=b; ["pilot","full"].forEach(i=>$("#"+i).disabled=b||(i==="full"&&!gateOk())); $("#stop").disabled=!b; }
+async function runAll(items,label){
+  if(!(await authOK())){ $("#err").textContent="연구자 토큰이 필요합니다(서버 EXPERIMENT_ADMIN_TOKEN)."; return; }
+  stopFlag=false; setBusy(true); $("#err").textContent=""; calls=0; const done=new Set(ROWS.map(r=>r.trial_id)); const todo=items.filter(i=>!done.has(i.trial_id)); const tot=items.length;
+  let n=tot-todo.length; const t0=performance.now();
+  for(const it of todo){ if(stopFlag) break; $("#curt").textContent=`${it.speller}${it.context_condition?" · "+it.context_condition:""} — ${it.s.target}`; $("#prog").textContent=`${label}: ${n}/${tot} 완료`;
+    let res; try{ res=await runTrial(it); }catch(e){ $("#err").textContent="시행 오류: "+e.message; res=null; }
+    if(res){ keep(res); n++; $("#pbar").style.width=(100*n/tot)+"%"; const eta=(performance.now()-t0)/(n-(tot-todo.length)||1)*(tot-n)/1000; $("#prog").textContent=`${label}: ${n}/${tot} 완료 · API 호출 ${calls} · 남은 시간 약 ${Math.round(eta)}초`; render();
+      if(res.row.status==="api_error") $("#err").textContent=`API 오류: ${res.row.note}`; if(calls>num("tcap")){ $("#err").textContent="전체 호출 상한 도달 — 중단"; break; } } }
+  $("#curt").textContent=""; setBusy(false); $("#prog").textContent+=stopFlag?" · 중지됨(같은 run_id로 재개 가능)":" · 종료"; render();
+}
+$("#stop").onclick=()=>{ stopFlag=true; };
+$("#giveup").onclick=()=>{ if(cur) cur.giveup=true; };
+$("#pilot").onclick=async()=>{ const ex=val("exp"), sents=ex==="3"?chosenSents().slice(0,num("pn")):pilotSents(num("pn")); if(!sents.length){ $("#err").textContent="문장이 없습니다."; return; }
+  const items=plan({sents,conds:chosenConds(),repeats:1,pilot:true}); await runAll(items,"파일럿");
+  const rows=ROWS.filter(r=>r.pilot&&r.run_id===val("run")+"-p"&&r.experiment!==undefined); const bad=rows.filter(r=>!r.verify.ok||r.status==="aborted"||r.status==="api_error");
+  const byS={}; rows.forEach(r=>{ (byS[r.speller]??=[]).push(r.api_calls); }); const avg=Object.fromEntries(Object.entries(byS).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]));
+  PILOT={run:val("run"),n:rows.length,bad:bad.length,mock:mock(),avg,exp:ex,ts:Date.now(),okv:rows.length>0&&!bad.length}; LS.set("bench_pilot",PILOT); gate(); };
+$("#full").onclick=async()=>{ const ex=val("exp"), sents=chosenSents(), conds=chosenConds(); const items=plan({sents,conds,repeats:num("rep"),pilot:false}); await runAll(items,"전체"); };
+const gateOk=()=>PILOT&&PILOT.okv&&!PILOT.mock&&PILOT.run===val("run")&&PILOT.exp===val("exp")&&$("#okcost").checked&&!mock();
+function gate(){ const ex=val("exp"), sents=chosenSents(), conds=chosenConds(), items=plan({sents,conds,repeats:num("rep"),pilot:false});
+  const est=items.reduce((a,i)=>a+((PILOT&&PILOT.avg&&PILOT.avg[i.speller]!=null)?PILOT.avg[i.speller]:(["Initial","Hybrid"].includes(i.speller)?8:0)),0), price=num("price");
+  let msg=`전체 ${items.length}시행 · 예상 추천 호출 약 ${Math.round(est)}회`+(price?` · 예상 비용 약 ${Math.round(est*price).toLocaleString()}원 (단가는 입력값 가정)`:" · 단가를 입력하면 비용을 계산합니다");
+  const why=[]; if(mock()) why.push("서버가 mock 모드(실제 LLM 아님) — 전체 실행 불가, 파일럿(로컬 저장)만 가능"); if(!PILOT||PILOT.run!==val("run")||PILOT.exp!==val("exp")) why.push("이 run_id·실험의 파일럿을 먼저 실행"); else if(!PILOT.okv) why.push(`파일럿 검증 미통과(${PILOT.bad}건) — 4번 표 확인`); if(!$("#okcost").checked) why.push("호출 수·비용 확인 체크 필요");
+  $("#gate").innerHTML=esc(msg)+(why.length?`<br><span class="amb">전체 실행 잠금: ${esc(why.join(" · "))}</span>`:'<br><span class="ok">전체 실행 가능</span>'); $("#full").disabled=running||!gateOk(); }
+["okcost","price","rep","exp","run"].forEach(i=>$("#"+i).addEventListener("change",gate));
+
+/* ---------- 실험 3 선정 ---------- */
+$("#selBtn").onclick=()=>{ const base=ROWS.filter(r=>!r.pilot&&!r.mock&&String(r.experiment).split(",").some(e=>e==="1"||e==="2")&&r.speller!=="Direct"); const by={};
+  base.forEach(r=>{ const o=by[r.sentence_id]??={s:SENT.find(x=>x.sentence_id===r.sentence_id)||{sentence_id:r.sentence_id,target:r.target,length_group:r.length_group,syllables:r.syllables},fail:0,ok:[],n:0}; o.n++; if(r.status==="api_error"||r.status==="aborted") o.n--; else if(r.success) o.ok.push(r.selection_count/Math.max(r.syllables,1)); else o.fail++; });
+  const arr=Object.values(by), fails=arr.filter(o=>o.fail).sort((a,b)=>b.fail-a.fail).slice(0,10), fid=new Set(fails.map(o=>o.s.sentence_id));
+  const burden=arr.filter(o=>!fid.has(o.s.sentence_id)&&o.ok.length).map(o=>({...o,k:o.ok.reduce((a,b)=>a+b,0)/o.ok.length})).sort((a,b)=>b.k-a.k);
+  const nb=10+(10-fails.length), hb=burden.slice(0,nb);
+  const items=[...fails.map(o=>({...o.s,group:"failed",orig_group:"failed",kspc:null,fails:o.fail})),...hb.map((o,i)=>({...o.s,group:"high_burden",orig_group:i<10?"high_burden":"high_burden(실패 부족 보충)",kspc:+o.k.toFixed(3)}))];
+  const nw=Object.entries(CTX).filter(([k,v])=>v.target).map(([k,v])=>({sentence_id:k,target:v.target,length_group:v.length_group||"Medium",syllables:syl(v.target),group:"new",orig_group:"new",new:true,conversation:v.conversation,situation:v.situation})).slice(0,10);
+  SEL3={items:[...items,...nw],appr:false,short:{failed:fails.length,burden:hb.length,new:nw.length}}; LS.set("bench_sel3",SEL3); drawSel(); };
+$("#apprBtn").onclick=()=>{ const miss=SEL3.items.filter(s=>!CTX[s.sentence_id]&&!s.conversation); if(miss.length){ $("#selst").textContent="문맥이 없는 문장: "+miss.map(s=>s.sentence_id).join(", ")+" — JSON 업로드 필요"; return; } SEL3.appr=true; LS.set("bench_sel3",SEL3); drawSel(); drawSents(); gate(); };
+function drawSel(){ if(!SEL3){ return; } const t=SEL3.items; $("#apprBtn").disabled=!t.length||SEL3.appr; $("#selst").textContent=`실패 ${SEL3.short.failed} · 고부담 ${SEL3.short.burden} · 신규 ${SEL3.short.new}${SEL3.appr?" · 승인됨":""}`+(SEL3.short.failed<10?" (실패 문장이 10개 미만 — 실제 수만 기록, 부족분은 고부담으로 보충)":"");
+  $("#seltb").innerHTML="<tr><th>ID</th><th>분류</th><th>원 분류</th><th>길이</th><th>문장</th><th>KSPC</th><th>문맥</th></tr>"+t.map(s=>`<tr><td>${esc(s.sentence_id)}</td><td>${esc(s.group)}</td><td>${esc(s.orig_group)}</td><td>${esc(s.length_group)}</td><td>${esc(s.target)}</td><td>${s.kspc??""}</td><td>${(CTX[s.sentence_id]||s.conversation)?"있음":'<span class="warn">없음</span>'}</td></tr>`).join(""); }
+$("#ctxjson").onchange=()=>{ try{ const a=JSON.parse(val("ctxjson")), bad=[]; if(!Array.isArray(a)) throw Error("배열이어야 합니다");
+  a.forEach(c=>{ const tg=c.target||(SENT.find(s=>s.sentence_id===c.sentence_id)||{}).target||""; const all=norm((c.conversation||[]).map(t=>t.text).join(""))+norm(c.situation||""); if(tg&&all.includes(norm(tg))) bad.push(c.sentence_id+" (정답 문구가 문맥에 포함)"); });
+  if(bad.length) throw Error("거부: "+bad.join(", ")); a.forEach(c=>CTX[c.sentence_id]={conversation:c.conversation||[],situation:c.situation||"general",target:c.target,length_group:c.length_group}); LS.set("bench_ctx",CTX); $("#selst").textContent=`문맥 ${a.length}건 등록`; drawSel(); }catch(e){ $("#selst").textContent="업로드 오류: "+e.message; } };
+
+/* ---------- 결과 ---------- */
+function render(){ const v=ROWS.slice(-60).reverse(); $("#vtb").innerHTML="<tr><th>시행</th><th>상태</th><th>선택</th><th>이벤트</th><th>에이전트</th><th>경과(s)</th><th>AI대기(s)</th><th>예상BCI(s)</th><th>API</th><th>검증</th></tr>"+v.map(r=>`<tr><td>${esc(r.trial_id)}${r.pilot?" (파일럿)":""}${r.mock?" [mock]":""}</td><td>${esc(r.status)}${r.success?" ✓":""}</td><td>${r.selection_count}</td><td>${r.select_events}</td><td>${r.agent_actions??"-"}</td><td>${r.elapsed_sec.toFixed(2)}</td><td>${r.ai_wait_sec.toFixed(2)}</td><td>${r.estimated_bci_sec.toFixed(1)}</td><td>${r.api_calls}${r.api_errors?" ("+r.api_errors+" 오류)":""}</td><td class="${r.verify.ok?"ok":"warn"}">${r.verify.ok?"일치":esc(r.verify.notes.join("; "))}</td></tr>`).join("");
+  figs(); gate(); }
+async function build(name,rows){ const d=data(rows||ROWS); const r=await fetch("/experiment/bench/build/"+name,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({token:val("tok"),data:JSON.stringify(d)})}); return r; }
+const data=rows=>({trials:rows.map(({verify,...r})=>({...r,verify_ok:verify&&verify.ok})),events:MEM.events,api:MEM.api,sentences:Object.values(MEM.sent)});
+async function figs(){ const rows=ROWS.filter(r=>!r.mock||true); if(!rows.length||!val("tok")){ return; } const r=await build("figures.json",rows); if(!r.ok){ $("#stb").innerHTML=`<tr><td class="sub">${esc((await r.json()).detail||"")}</td></tr>`; return; }
+  const f=await r.json(); $("#figs").innerHTML=Object.entries(f).map(([n,s])=>`<div><div class="actions"><b>${esc(n)}</b><button class="ghost" data-png="${esc(n)}">PNG</button><a href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}" download="${esc(n)}"><button class="ghost" type="button">SVG</button></a></div>${s}</div>`).join(""); window.FIG=f; }
+document.addEventListener("click",e=>{ const n=e.target.dataset&&e.target.dataset.png; if(!n) return; const svg=window.FIG[n], img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=img.width*2; c.height=img.height*2; const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); const a=document.createElement("a"); a.href=c.toDataURL("image/png"); a.download=n.replace(".svg",".png"); a.click(); }; img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
+function formPost(action,fields){ const f=$("#dlform"); f.action=action; f.querySelector("[name=token]").value=val("tok"); f.querySelector("[name=data]").value=fields||""; f.submit(); }
+$("#dlx").onclick=()=>formPost("/experiment/bench/download/benchmark_results.xlsx"); $("#dlj").onclick=()=>formPost("/experiment/bench/download/results.json");
+$("#dlxl").onclick=()=>formPost("/experiment/bench/build/benchmark_results.xlsx",JSON.stringify(data(ROWS))); $("#dlf").onclick=()=>formPost("/experiment/bench/build/figures.zip",JSON.stringify(data(ROWS)));
+$("#clr").onclick=()=>{ if(!confirm("이 브라우저에 저장된 시행 기록을 지웁니다(서버 기록은 그대로). 계속할까요?")) return; ROWS=[];PEND=[];MEM={events:[],api:[],sent:{}}; LS.set("bench_rows",[]); LS.set("bench_pend",[]); $("#figs").innerHTML=""; render(); };
+$("#srvload").onclick=async()=>{ try{ const r=await fetch("/experiment/bench/data",{headers:hdr()}); if(!r.ok) throw Error((await r.json()).detail); const d=await r.json(); const have=new Set(ROWS.map(x=>x.trial_id));
+  d.trials.forEach(t=>{ if(!have.has(t.trial_id)) ROWS.push({...t,verify:{ok:t.verify_ok!==false,notes:[]}}); }); MEM.events=d.events; MEM.api=d.api; d.sentences.forEach(s=>MEM.sent[s.sentence_id+"|"+s.group]=s); LS.set("bench_rows",ROWS); render(); $("#qn").textContent=`서버 ${d.trials.length}시행 불러옴`; }catch(e){ $("#err").textContent="불러오기 실패: "+e.message; } };
+async function authOK(){ if(!val("tok")){ $("#tokst").textContent="토큰 필요"; return false; } try{ const r=await fetch("/experiment/bench/auth",{headers:hdr()}); $("#tokst").textContent=r.ok?"인증됨":(r.status===403?"서버에 토큰이 설정되지 않음":"토큰이 맞지 않음"); return r.ok; }catch(e){ return false; } }
+$("#tok").addEventListener("change",async()=>{ sessionStorage.setItem("bench_tok",val("tok")); await authOK(); flush(); });
+
+/* ---------- 시작 ---------- */
+(async()=>{ try{ $("#tok").value=sessionStorage.getItem("bench_tok")||""; }catch(e){}
+  $("#run").value=LS.get("bench_runid",null)||("R"+new Date().toISOString().slice(2,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,6)); $("#run").onchange=()=>LS.set("bench_runid",val("run")); LS.set("bench_runid",val("run"));
+  SENT=await (await fetch("/experiment/bench/file/bench_sentences.json")).json(); SENT=SENT.map(s=>({sentence_id:s.sentence_id,length_group:s.length_group,target:s.target,syllables:s.syllables||syl(s.target)}));
+  try{ HEALTH=await (await fetch("/health")).json(); }catch(e){}
+  $("#ver").textContent="v"+(HEALTH.release||""); $("#srv").innerHTML=HEALTH.mock_mode?'<span class="warn">서버가 mock 모드입니다 — 실제 LLM 추천이 아니므로 시행은 [mock]으로 표시되고 서버에 저장되지 않으며 전체 실행은 잠깁니다.</span>':`추천 엔진: ${esc(HEALTH.generator_model||"")} / ${esc(HEALTH.ranker_model||"")}`;
+  drawConds(); drawSel(); render(); if(val("tok")) authOK(); })();
+</script></body></html>

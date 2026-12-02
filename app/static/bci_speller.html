@@ -1498,6 +1498,31 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   </div>
 </dialog>
 <script>
+/* v3.28 자동 실험(벤치) 훅 — ?exp=1&bench=1 일 때만. 일반 /speller 에는 영향 없음.
+   · 저장소 격리: 이전 개인화·초안·설정을 읽지도 쓰지도 않는다(trial 간 오염 방지)
+   · fetch 기록: 서버 호출(추천 엔진)마다 시작·끝 시각·상태·모델·후보 수를 컨트롤러로 보낸다. 호출 상한을 넘으면 막는다. */
+const BENCH=/[?&]exp=1/.test(location.search)&&/[?&]bench=1/.test(location.search);
+const BENCHAPI={n:0,cap:Infinity,inflight:0,debounce:false};
+if(BENCH){
+  const g=Storage.prototype.getItem; Storage.prototype.getItem=function(k){ return /^bci_/.test(k)?null:g.call(this,k); }; Storage.prototype.setItem=function(){};
+  const F=window.fetch.bind(window);
+  window.fetch=async function(url,opt){
+    const u=typeof url==="string"?url:url.url, llm=/^\/(predict|choose|reply-words|session\/|autotoggle)/.test(u)&&(opt&&opt.method==="POST");
+    if(!llm) return F(url,opt);
+    const id=++BENCHAPI.n, t0=performance.timeOrigin+performance.now(); let body={}; try{ body=JSON.parse(opt.body); }catch(e){}
+    const msg={id,url:u,input:body.bci_input||"",ini_start:(typeof state!=="undefined"&&state.initials)||"",t_start:t0};
+    if(BENCHAPI.n>BENCHAPI.cap){ parent.postMessage({exp:1,kind:"api",data:{...msg,t_end:t0,ok:false,status:0,error:"call_cap",capped:true}},location.origin); throw new Error("call cap reached"); }
+    BENCHAPI.inflight++;
+    try{
+      const r=await F(url,opt); let d=null; try{ d=await r.clone().json(); }catch(e){}
+      parent.postMessage({exp:1,kind:"api",data:{...msg,t_end:performance.timeOrigin+performance.now(),ok:r.ok,status:r.status,model:d&&d.model||null,n_candidates:d&&d.candidates?d.candidates.length:null,candidates:d&&d.candidates?d.candidates.map(c=>c.text):null,fallback:d&&d.fallback||null,error:r.ok?null:JSON.stringify(d&&d.detail||d).slice(0,300),ini_end:state.initials}},location.origin);
+      return r;
+    }catch(e){
+      parent.postMessage({exp:1,kind:"api",data:{...msg,t_end:performance.timeOrigin+performance.now(),ok:false,status:0,error:e.name==="AbortError"?"aborted":String(e.message||e).slice(0,200),aborted:e.name==="AbortError",ini_end:state.initials}},location.origin);
+      throw e;
+    }finally{ BENCHAPI.inflight--; }
+  };
+}
 const CHO=["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 /* 격자에 놓는 순서. 사전 순서(CHO)는 백엔드와 맞춰야 하므로 그대로 두고,
    화면 배치만 실제 사용 빈도순으로 바꾼다. 빈도는 검수된 표현 사전에서 직접
@@ -4695,7 +4720,7 @@ setInterval(()=>{ if(!document.hidden) health(); },60000);
 function mulberry32(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function hash32(str){ let h=2166136261; for(const c of str){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
 const nowAbs=()=>performance.timeOrigin+performance.now();   // iframe·부모의 performance.now 는 원점이 달라 절대 시각으로 맞춘다
-function expOutput(){ return state.history.filter(h=>h.who==="me").map(h=>h.text).join(" "); }
+function expOutput(){ return state.history.slice(EXP.ctxN||0).filter(h=>h.who==="me").map(h=>h.text).join(" "); }   // 실험 3: 미리 넣은 대화 문맥(ctxN개)은 출력이 아니다
 function expInput(){ return expOutput()+"⟨"+(state.initials?spacedInitials():"")+"⟩"; }
 function expSend(kind,data){ if(!EXP.cfg) return; parent.postMessage({exp:1,kind,data:{seq:++EXP.seq,t_ms:nowAbs(),...data}},location.origin); }
 const keyInfo=b=>({t:b.dataset.t||"",v:b.dataset.v||"",label:(b.textContent||"").trim().slice(0,12)});
@@ -4707,7 +4732,8 @@ function expWrap(btn,apply){
               correction:/^(back|delword)$/.test(dec.dataset.v||"")?1:0, input_before:before, t_ms:t};
     if(sel){ ev.selected=sel.text; ev.selected_rank=(+dec.dataset.v)+1; }
     const seq=++EXP.seq; apply(chosen,mis);
-    setTimeout(()=>expSend("event",{...ev,seq,input_after:expInput()}),150);   // 확정은 비동기라 잠깐 뒤 상태를 담는다
+    setTimeout(()=>{ expSend("event",{...ev,seq,input_after:expInput()});   // 확정은 비동기라 잠깐 뒤 상태를 담는다
+      if(EXP.ack){ const a=EXP.ack; EXP.ack=null; clearTimeout(a.to); parent.postMessage({exp:1,kind:"ack",data:{id:a.id,ok:true,seq,snap:benchSnap()}},location.origin); } },150);
   };
 }
 function gateApply(chosen,key,intended){
@@ -4751,11 +4777,17 @@ function dRender(){
   state.initials=""; renderBuffer(); renderChat();
 }
 const EXP_ON=new URLSearchParams(location.search).get("exp")==="1";
-const EXP={cfg:null,seq:0,lat:null,errModel:"neighbour"};
+function benchSnap(){
+  const now=performance.now();
+  return {scr:kbScreen,type:spellerType,out:expOutput(),committed:state.committed,ini:state.initials,spelled:{...state.spelled},breaks:[...(state.breaks||[])],shift:shiftOn,
+    slots:slots.map(x=>({text:x.text,kind:x.kind,src:x.kind==="word"?"dict":x.local?"local":"llm"})),keys:[...document.querySelectorAll("#keyboard .key")].filter(k=>!k.disabled).map(k=>(k.dataset.t||"")+":"+(k.dataset.v||"")),
+    ai:{inflight:BENCHAPI.inflight,debounce:EXP.deb&&!!state.initials&&now-EXP.debAt<700,err:!!llmError,n:BENCHAPI.n}};
+}
+const EXP={cfg:null,seq:0,lat:null,errModel:"neighbour",ctxN:0,ack:null,deb:false,debAt:0};
 if(EXP_ON){
   document.body.classList.add("exp");
   const st=document.createElement("style");
-  st.textContent="body.exp .settings-row,body.exp #brandHome{display:none!important}body.exp-D .key.cand,body.exp-D .key.commit,body.exp-D #candWords,body.exp-D #candSents,body.exp-A .key.cand,body.exp-A #candWords,body.exp-A #candSents{visibility:hidden}body.exp-lim #nudgeBox,body.exp-lim #btnOpenRecovery,body.exp-lim #recoveryPanel,body.exp-B .key[data-v=none]{display:none!important}";
+  st.textContent="body.exp .settings-row,body.exp #brandHome{display:none!important}body.exp-D .key.cand,body.exp-D .key.commit,body.exp-D #candWords,body.exp-D #candSents,body.exp-A .key.cand,body.exp-A #candWords,body.exp-A #candSents{visibility:hidden}body.exp-lim #nudgeBox,body.exp-lim #btnOpenRecovery,body.exp-lim #recoveryPanel,body.exp-B .key[data-v=none],body.exp-I .key[data-v=none]{display:none!important}";
   document.head.appendChild(st);
   window.addEventListener("message",e=>{
     if(e.origin!==location.origin || !e.data || e.data.exp!==1) return;
@@ -4763,11 +4795,11 @@ if(EXP_ON){
     if(m.type==="start"){
       const c=m.cfg; EXP.cfg=c; EXP.seq=0; EXP.errModel=c.errModel||"neighbour"; lastPredKey="";
       rnd=mulberry32(hash32(c.seed+"|"+c.trial_id));
-      document.body.classList.remove("exp-A","exp-B","exp-C","exp-D","exp-lim"); document.body.classList.add("exp-"+c.cond); if(c.cond!=="C") document.body.classList.add("exp-lim");
+      document.body.classList.remove("exp-A","exp-B","exp-C","exp-D","exp-I","exp-lim"); document.body.classList.add("exp-"+c.cond); if(c.cond!=="C") document.body.classList.add("exp-lim");
       el("expOn").checked=true; el("expStim").value=c.selectionMs; el("expAcc").value=Math.round(c.accuracy*100); el("expStop").checked=false; el("expReal").checked=false;
       el("expSubject").value=c.participant_id;
       recordHabitual=()=>{};
-      if(c.cond!=="C"){ localWords=()=>[]; localPhrases=()=>[]; }
+      if(c.cond!=="C"&&c.cond!=="I"){ localWords=()=>[]; localPhrases=()=>[]; }
       const _si=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(/^bci_(kb|speller_type)$/.test(k)) return; return _si.call(this,k,v); };   // 실험 설정이 일반 /speller 에 남지 않게   // A·B 는 로컬 사전·표현을 쓰지 않는다(재시도 경로 포함)
       if(c.cond==="D"){
         candidateSplit=()=>({words:[],wordN:0,sentN:0}); sentenceSlots=()=>[]; schedulePrediction=()=>{};
@@ -4782,6 +4814,13 @@ if(EXP_ON){
         dSeq=[];
       }
       if(c.cond==="A"){ candidateSplit=()=>({words:[],wordN:0,sentN:0}); sentenceSlots=()=>[]; schedulePrediction=()=>{}; }
+      if(c.cond==="I"){ const hk=handleKey; handleKey=(t,v)=>{ if(v==="none"||v==="swap") return; return hk(t,v); }; }   // Initial = 초성열 + 추천 전체, 단 ‘없음’(Auto-toggle 보완) 없음
+      if(c.bench){
+        cacheGet=()=>null; cachePut=()=>{}; schedulePrefetch=()=>{}; learnFromCommit=()=>{}; learnNames=()=>{}; saveLearn=()=>{};   // 캐시·프리페치·개인화 끔
+        BENCHAPI.cap=c.cap??Infinity; BENCHAPI.n=0;
+        if(c.cond==="I"||c.cond==="C"){ const _sp=schedulePrediction; schedulePrediction=function(){ _sp(); EXP.deb=!!(el("autoPredict").checked&&state.initials); EXP.debAt=performance.now(); }; }
+        const _pr=predict; predict=function(...a){ EXP.deb=false; return _pr.apply(this,a); };
+      }
       if(c.cond==="B"){
         choiceLattice=()=>null;
         candidateSplit=()=>({words:[],wordN:0,sentN:5});
@@ -4791,7 +4830,14 @@ if(EXP_ON){
       setSpellerType(c.cond==="A"?"auto":"cho"); if(c.cond==="D") kbLayout="k40"; applyKbLayout();
       state.partner=c.partner||"family"; state.situation=c.situation||"general";
       showView("speller"); startSession(); kbScreen="cons"; renderKeyboard(); renderBuffer();
+      if(c.bench){ const x=c.ctx||{}; state.partner=x.partner||c.partner||"family"; state.situation=x.situation||"general";
+        state.history=(x.conversation||[]).map(t=>({who:t.who==="me"?"me":"partner",text:t.text})); EXP.ctxN=state.history.length; renderChat(); }
       parent.postMessage({exp:1,kind:"ready",data:{}},location.origin);
+    } else if(m.type==="snap"){ parent.postMessage({exp:1,kind:"snap",data:{id:m.id,snap:benchSnap()}},location.origin);
+    } else if(m.type==="act"){   // 자동 실행: 실제 키 버튼을 눌러 사용자와 같은 dispatcher(ssvepGate→handleKey)를 지난다
+      const a=m.act, b=document.querySelector(`#keyboard .key[data-t="${a.t}"][data-v="${a.v}"]`), reply=o=>parent.postMessage({exp:1,kind:"ack",data:{id:m.id,...o,snap:benchSnap()}},location.origin);
+      if(!b||b.disabled) return reply({ok:false,err:b?"disabled":"nokey"});
+      EXP.ack={id:m.id,to:setTimeout(()=>{ EXP.ack=null; reply({ok:false,err:"no_event"}); },4000)}; b.click();
     } else if(m.type==="output"){
       parent.postMessage({exp:1,kind:"output",data:{output:expOutput(),pending:state.initials||""}},location.origin);
     } else if(m.type==="stop"){ cancelPending(); EXP.cfg=null; }

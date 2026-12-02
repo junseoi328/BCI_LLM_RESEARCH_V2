@@ -1,0 +1,182 @@
+[
+  {
+    "sentence_id": "S01",
+    "length_group": "Short",
+    "target": "물 주세요",
+    "syllables": 4
+  },
+  {
+    "sentence_id": "S02",
+    "length_group": "Short",
+    "target": "추워요",
+    "syllables": 3
+  },
+  {
+    "sentence_id": "S03",
+    "length_group": "Short",
+    "target": "많이 아파요",
+    "syllables": 5
+  },
+  {
+    "sentence_id": "S04",
+    "length_group": "Short",
+    "target": "화장실 가요",
+    "syllables": 5
+  },
+  {
+    "sentence_id": "S05",
+    "length_group": "Short",
+    "target": "불 꺼 주세요",
+    "syllables": 5
+  },
+  {
+    "sentence_id": "S06",
+    "length_group": "Short",
+    "target": "일으켜 줘요",
+    "syllables": 5
+  },
+  {
+    "sentence_id": "S07",
+    "length_group": "Short",
+    "target": "배가 고파요",
+    "syllables": 5
+  },
+  {
+    "sentence_id": "S08",
+    "length_group": "Short",
+    "target": "고마워요",
+    "syllables": 4
+  },
+  {
+    "sentence_id": "S09",
+    "length_group": "Short",
+    "target": "잠깐만요",
+    "syllables": 4
+  },
+  {
+    "sentence_id": "S10",
+    "length_group": "Short",
+    "target": "도와주세요",
+    "syllables": 5
+  },
+  {
+    "sentence_id": "M01",
+    "length_group": "Medium",
+    "target": "허리가 너무 아파요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M02",
+    "length_group": "Medium",
+    "target": "베개를 높여 주세요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M03",
+    "length_group": "Medium",
+    "target": "창문 좀 열어 주세요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M04",
+    "length_group": "Medium",
+    "target": "음악을 틀어 주세요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M05",
+    "length_group": "Medium",
+    "target": "따뜻한 물 마시고 싶어요",
+    "syllables": 10
+  },
+  {
+    "sentence_id": "M06",
+    "length_group": "Medium",
+    "target": "다리를 좀 주물러 주세요",
+    "syllables": 10
+  },
+  {
+    "sentence_id": "M07",
+    "length_group": "Medium",
+    "target": "내일 몇 시에 오세요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M08",
+    "length_group": "Medium",
+    "target": "오늘 병원에 가나요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M09",
+    "length_group": "Medium",
+    "target": "조금만 쉬고 싶어요",
+    "syllables": 8
+  },
+  {
+    "sentence_id": "M10",
+    "length_group": "Medium",
+    "target": "가족에게 전화해 주세요",
+    "syllables": 10
+  },
+  {
+    "sentence_id": "L01",
+    "length_group": "Long",
+    "target": "오른쪽 팔이 저려서 힘이 안 들어가요",
+    "syllables": 15
+  },
+  {
+    "sentence_id": "L02",
+    "length_group": "Long",
+    "target": "저녁에는 가족과 같이 밥 먹고 싶어요",
+    "syllables": 15
+  },
+  {
+    "sentence_id": "L03",
+    "length_group": "Long",
+    "target": "방이 너무 더우니까 에어컨 좀 켜 주세요",
+    "syllables": 16
+  },
+  {
+    "sentence_id": "L04",
+    "length_group": "Long",
+    "target": "친구한테 이번 주말에 보자고 전해 주세요",
+    "syllables": 17
+  },
+  {
+    "sentence_id": "L05",
+    "length_group": "Long",
+    "target": "몸을 왼쪽으로 돌려 눕혀 주시면 편해요",
+    "syllables": 16
+  },
+  {
+    "sentence_id": "L06",
+    "length_group": "Long",
+    "target": "좋아하는 드라마 시작하니까 채널 바꿔 주세요",
+    "syllables": 19
+  },
+  {
+    "sentence_id": "L07",
+    "length_group": "Long",
+    "target": "밤에 숨이 차서 잠을 못 자겠어요",
+    "syllables": 13
+  },
+  {
+    "sentence_id": "L08",
+    "length_group": "Long",
+    "target": "날씨가 좋으니까 산책을 나가고 싶어요",
+    "syllables": 16
+  },
+  {
+    "sentence_id": "L09",
+    "length_group": "Long",
+    "target": "아침에 먹는 약 때문에 속이 안 좋아요",
+    "syllables": 15
+  },
+  {
+    "sentence_id": "L10",
+    "length_group": "Long",
+    "target": "다음 주 화요일에 재활 치료 받으러 가요",
+    "syllables": 16
+  }
+]

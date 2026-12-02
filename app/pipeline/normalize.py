@@ -17,6 +17,11 @@ def normalize_request(request: PredictionRequest) -> PredictionRequest:
 
     if request.input_mode.value == "initials":
         normalized = normalize_initials(request.bci_input)
+        # 클라이언트(v3.23+)는 '없음'으로 완성한 글자를 bci_input 에 그대로 넣어 보낸다(예: "가ㅇ" + spelled_syllables {0:"가"}).
+        # 같은 자리의 spelled_syllables 와 일치하는 글자만 그 초성으로 바꿔 검증한다. 일치하지 않는 음절은 그대로 422.
+        if request.spelled_syllables:
+            normalized = "".join(extract_initials(c) if "가" <= c <= "힣" and normalize_text(request.spelled_syllables.get(i, "")) == c else c
+                                 for i, c in enumerate(normalized))
         if not validate_initials(normalized):
             raise HTTPException(
                 status_code=422,

@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
-KINDS = ("event", "prediction", "trial", "survey", "session")
+KINDS = ("event", "prediction", "trial", "survey", "session", "bench")
 ID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
 BASELINE_COND = "D"   # 쌩으로 입력(없으면 A)
 
