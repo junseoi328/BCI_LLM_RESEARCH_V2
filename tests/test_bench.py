@@ -87,3 +87,15 @@ def test_trial_upload_auth_dedupe_and_downloads(client):
         assert client.get(f"/experiment/bench/file/{f}").status_code == 200
     assert client.get("/experiment/bench/file/../main.py").status_code in (404, 422)
     assert "자동 실험" in client.get("/experiment/bench").text
+
+
+def test_ids_and_run_filter_for_remote_resume(client):
+    for run, tid in (("R1", "R1.Direct.S01.r1"), ("R1-p", "R1-p.Direct.S01.r1"), ("R2", "R2.Direct.S01.r1")):
+        t = {**T(tid, sp="Direct", exp="1"), "run_id": run}
+        assert client.post("/experiment/bench/trial", json={"trial": t}, headers=H).status_code == 200
+    assert sorted(client.get("/experiment/bench/ids?run=R1", headers=H).json()) == ["R1-p.Direct.S01.r1", "R1.Direct.S01.r1"]   # 본 실행 + 파일럿
+    assert client.get("/experiment/bench/ids?run=R1").status_code == 401
+    assert len(client.get("/experiment/bench/data?run=R2", headers=H).json()["trials"]) == 1
+    assert len(client.get("/experiment/bench/data", headers=H).json()["trials"]) == 3
+    r = client.post("/experiment/bench/download/results.json", content="token=secret&run=R2", headers={"Content-Type": "application/x-www-form-urlencoded"})
+    assert [t["trial_id"] for t in r.json()["trials"]] == ["R2.Direct.S01.r1"]

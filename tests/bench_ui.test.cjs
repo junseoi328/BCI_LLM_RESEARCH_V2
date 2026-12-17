@@ -29,7 +29,7 @@ const BASE = process.env.BASE || 'http://localhost:8767'; let bad = 0; const ok 
   // 5) 서버 저장 경로: 화면의 mock 표시만 끄고(이 서버는 임시 DB·mock 추천기이므로 값은 시험용) 파일럿 → 게이트 → 전체 실행 → 서버 저장·Excel
   await p.click('#clr'); await p.evaluate(() => { HEALTH.mock_mode = false; }); await p.fill('#run', 'U5'); await p.selectOption('#mode', 'auto'); await p.selectOption('#exp', '1'); await p.fill('#pn', '3');
   await p.evaluate(() => document.querySelectorAll('.cc').forEach(x => x.checked = x.value !== 'Initial')); await p.click('#pilot'); await p.waitForFunction(() => !running && ROWS.length === 6, null, { timeout: 240000 });
-  await p.waitForFunction(() => PEND.length === 0, null, { timeout: 20000 }); const srv = await p.evaluate(async () => (await (await fetch('/experiment/bench/data', { headers: hdr() })).json()));
+  await p.waitForFunction(() => PEND.length === 0, null, { timeout: 20000 }); const srv = await p.evaluate(async () => (await (await fetch('/experiment/bench/data?run=U5', { headers: hdr() })).json()));
   ok(srv.trials.length === 6 && srv.events.length > 100 && srv.trials.every(t => t.pilot), '서버 저장: 시행 6건·이벤트 전부 저장(파일럿 표시)');
   ok(await p.$eval('#full', e => e.disabled), '체크 전에는 전체 실행 잠김'); await p.check('#okcost'); await p.dispatchEvent('#okcost', 'change');
   ok(!(await p.$eval('#full', e => e.disabled)), '파일럿 검증 통과 + 확인 체크 후 전체 실행 열림');

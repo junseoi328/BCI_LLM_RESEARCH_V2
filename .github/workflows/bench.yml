@@ -1,0 +1,56 @@
+name: PDSP 자동 실험
+
+# GitHub → Actions → "PDSP 자동 실험" → Run workflow. PC를 켜 둘 필요 없이 GitHub 서버의 헤드리스 브라우저가
+# 라이브 /experiment/bench 를 조작한다(실제 Speller + 실제 추천 엔진). 시행은 서버 DB 에 저장되고, 끝나면 XLSX·Figure 가 Artifacts 로 남는다.
+# 필요: 저장소 Settings → Secrets → Actions 에 EXPERIMENT_ADMIN_TOKEN (Render 에 넣은 값과 같게).
+on:
+  workflow_dispatch:
+    inputs:
+      experiment: { description: "실험 번호 (1 / 2 / 3)", type: choice, options: ["1", "2", "3"], default: "1" }
+      mode: { description: "pilot = 파일럿만 · full = 파일럿 통과 시 전체", type: choice, options: ["pilot", "full"], default: "pilot" }
+      run_id: { description: "실행 ID (실험 1·2·3 같은 값, 같은 값으로 재개)", required: true }
+      max_calls: { description: "full 일 때 승인한 전체 추천 호출 상한 (파일럿 결과의 예상 호출 수 이상)", default: "" }
+      repeats: { description: "반복 수", default: "1" }
+      pilot_n: { description: "파일럿 문장 수 (3~5)", default: "3" }
+      conds: { description: "입력 방식만 고르기 (쉼표, 비우면 전부)", default: "" }
+      price: { description: "호출당 단가(원, 비용 추정용)", default: "" }
+      ctx_file: { description: "실험 3 문맥 JSON 경로(저장소 안)", default: "" }
+      base_url: { description: "서버 주소", default: "https://esimjeonsim-bci-speller.onrender.com" }
+
+concurrency: { group: "bench-${{ inputs.run_id }}", cancel-in-progress: false }   # 같은 run_id 동시 실행 금지
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: npm install --ignore-scripts
+      - run: for i in 1 2 3; do npx playwright install --with-deps chromium && exit 0; sleep 20; done; exit 1
+      - name: 실험 실행
+        env:
+          TOKEN: ${{ secrets.EXPERIMENT_ADMIN_TOKEN }}
+          BASE: ${{ inputs.base_url }}
+          EXP: ${{ inputs.experiment }}
+          MODE: ${{ inputs.mode }}
+          RUN: ${{ inputs.run_id }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+          REPEAT: ${{ inputs.repeats }}
+          PILOT_N: ${{ inputs.pilot_n }}
+          CONDS: ${{ inputs.conds }}
+          PRICE: ${{ inputs.price }}
+          CTX_FILE: ${{ inputs.ctx_file }}
+          OUT: bench_out
+        run: node tools/run_bench.cjs
+      - name: XLSX · Figure
+        if: always()
+        run: |
+          if [ -f bench_out/results.json ]; then python -I tools/export_results.py bench_out/results.json bench_out || echo "실측 시행 없음"; fi
+          [ -f bench_out/summary.md ] && cat bench_out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "bench-${{ inputs.run_id }}-exp${{ inputs.experiment }}-${{ inputs.mode }}", path: bench_out, if-no-files-found: ignore }

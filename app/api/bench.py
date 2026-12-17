@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from app import bench_export
-from app.api.experiment import _admin, _form_token
+from app.api.experiment import _admin
 from app.experiment_core import ID_RE, store
 
 router = APIRouter(prefix="/experiment/bench", tags=["experiment-bench"])
@@ -27,9 +27,12 @@ class TrialIn(BaseModel):
     sentence: dict | None = None
 
 
-def _all() -> dict:
+def _all(run: str = "") -> dict:
+    """run 을 주면 그 실행(run_id = run 또는 run-p 파일럿)만. 실험 1·2·3 은 같은 run_id 로 돌린다(실험 3 선정·재개가 그 실행을 본다)."""
     trials, events, api, sents = [], [], [], {}
     for r in store().rows("bench"):
+        if run and r["session_id"] not in (run, run + "-p"):
+            continue
         trials.append(r["trial"]); events += r.get("events", []); api += r.get("api", [])
         if r.get("sentence"):
             sents[(r["sentence"].get("sentence_id"), r["sentence"].get("group"))] = r["sentence"]
@@ -69,9 +72,16 @@ def auth(x_admin_token: str | None = Header(None)):
 
 
 @router.get("/data")
-def data(x_admin_token: str | None = Header(None)):
+def data(run: str = "", x_admin_token: str | None = Header(None)):
     _admin(x_admin_token)
-    return JSONResponse(_all())
+    return JSONResponse(_all(run))
+
+
+@router.get("/ids")
+def ids(run: str, x_admin_token: str | None = Header(None)):
+    """재개용: 이 실행에서 서버에 이미 저장된 trial_id (가벼움 — 이벤트를 싣지 않는다)."""
+    _admin(x_admin_token)
+    return [r["uid"] for r in store().rows("bench") if r["session_id"] in (run, run + "-p")]
 
 
 def _make(name: str, d: dict) -> Response:
@@ -93,8 +103,10 @@ def _make(name: str, d: dict) -> Response:
 @router.post("/download/{name}")
 async def download(name: str, request: Request):
     """서버에 저장된 전체 시행(관리자). 브라우저 기본 다운로드(폼 전송)용."""
-    _admin(await _form_token(request))
-    return _make(name, _all())
+    from urllib.parse import parse_qs
+    q = parse_qs((await request.body()).decode("utf-8", "ignore"))
+    _admin((q.get("token") or [""])[0])
+    return _make(name, _all((q.get("run") or [""])[0]))
 
 
 @router.post("/build/{name}")

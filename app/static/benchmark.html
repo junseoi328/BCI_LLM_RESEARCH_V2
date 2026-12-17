@@ -27,7 +27,7 @@ details summary{cursor:pointer;font-weight:600}
 <div class="row">
 <div><label>연구자 토큰 (EXPERIMENT_ADMIN_TOKEN)</label><input id="tok" type="password" autocomplete="off" placeholder="서버에 설정한 값"><div class="sub" id="tokst">미확인</div></div>
 <div><label>실험자 라벨 (operator_id, 익명)</label><input id="op" value="auto01" maxlength="40"></div>
-<div><label>실행 ID (run_id) — 같은 값으로 재개</label><input id="run" maxlength="40"></div>
+<div><label>실행 ID (run_id) — 실험 1·2·3 같은 값, 같은 값으로 재개</label><input id="run" maxlength="40"></div>
 <div><label>반복 번호(repeat) 개수</label><input id="rep" type="number" min="1" max="20" value="1"></div>
 <div><label>모드</label><select id="mode"><option value="auto">자동(에이전트)</option><option value="manual">수동(사람이 입력)</option></select></div>
 <div><label>실험</label><select id="exp"><option value="1">실험 1 (Direct · Initial · Auto Toggle)</option><option value="2">실험 2 (Initial · Auto Toggle · Hybrid)</option><option value="3">실험 3 (Hybrid × 문맥 조건)</option></select></div>
@@ -67,7 +67,7 @@ details summary{cursor:pointer;font-weight:600}
 <h2 style="margin-top:14px">요약 (파일럿 제외 · 실패 포함 성공률)</h2><div class="scroll"><table id="stb"></table></div>
 <h2 style="margin-top:14px">Figure</h2><div class="sub">막대 = 성공 시행의 문장별 평균의 평균, 오차막대 = 문장 간 SD. PNG는 이 브라우저에서 변환합니다.</div><div class="figs" id="figs"></div></div>
 </main>
-<form id="dlform" method="post" target="_blank" hidden><input name="token"><input name="data"></form>
+<form id="dlform" method="post" target="_blank" hidden><input name="token"><input name="data"><input name="run"></form>
 <script src="/experiment/bench/file/benchmark_logger.js"></script><script src="/experiment/bench/file/bench_agent.js"></script>
 <script>
 "use strict";
@@ -130,9 +130,9 @@ async function runTrial(it){
   const meta={operator_id:val("op"),run_id:it.run,trial_id:it.trial_id,experiment:ex,repeat:it.repeat,sentence_id:s.sentence_id,target:s.target,length_group:s.length_group,syllables:s.syllables,speller:sp,
     context_condition:it.context_condition,model:HEALTH.generator_model||"",prompt_version:`${HEALTH.generator_prompt_version||""}/${HEALTH.ranker_prompt_version||""}`};
   const loaded=new Promise(r=>cur.onloaded=r), ready=new Promise(r=>cur.onready=r);
-  cur.win=fr.contentWindow; await Promise.race([loaded,sleep(15000)]); cur.win=fr.contentWindow;
+  cur.win=fr.contentWindow; await Promise.race([loaded,sleep(45000)]); cur.win=fr.contentWindow;
   const t0=performance.now(); cur.win.postMessage({exp:1,type:"start",cfg:{cond:SP[sp].cond,bench:1,accuracy:1,selectionMs:0,seed:hash(it.run),errModel:"neighbour",participant_id:val("op"),trial_id:it.trial_id,partner:val("partner"),situation:ctx.situation,cap:num("cap"),ctx:{partner:val("partner"),situation:ctx.situation,conversation:ctx.conversation}}},location.origin);
-  const ok=await Promise.race([ready.then(()=>1),sleep(20000).then(()=>0)]);
+  const ok=await Promise.race([ready.then(()=>1),sleep(60000).then(()=>0)]);
   if(!ok) return fin("aborted","speller_not_ready");
   cur.log=new TrialLogger({...meta,mode,seed:hash(it.run),ai_every:num("aiev"),pilot:it.pilot,mock:mock(),t_start_abs:performance.timeOrigin+performance.now()});
   await snap(); cur.log.log("start",false,"","",null,performance.timeOrigin+performance.now());   // 시작 버튼 제외: 'ready' 시점이 시각 0
@@ -156,7 +156,7 @@ async function runTrial(it){
       const r=A.step(sp,s.target,sn,mem,{aiEvery:num("aiev")});
       if(r.act){ const a=await send("act",{act:r.act}); if(!a.ok){ status="aborted"; note=`key ${r.act.t}:${r.act.v} ${a.err}`; break; } cur.actions++; sn=cur.snap=a.snap; }
       else if(r.wait){ mem.waited[r.key]=1; cur.log.beginBlockedWait(); const w0=cur.log.clock();
-        while(cur.log.clock()-w0<20000){ sn=await snap(); if(!sn.ai.inflight&&!sn.ai.debounce) break; await sleep(60); }
+        while(cur.log.clock()-w0<30000){ sn=await snap(); if(!sn.ai.inflight&&!sn.ai.debounce) break; await sleep(60); }
         cur.log.endBlockedWait(); cur.log.log("ai_wait",false,"","",{ms:cur.log.clock()-w0},performance.timeOrigin+performance.now()); sn=await snap(); }
       else if(r.done){ status="submitted"; break; }
       else { status=r.fail==="no_candidate"?"no_candidate":"aborted"; note=r.fail; break; }
@@ -197,10 +197,12 @@ setInterval(flush,3000);
 function setBusy(b){ running=b; ["pilot","full"].forEach(i=>$("#"+i).disabled=b||(i==="full"&&!gateOk())); $("#stop").disabled=!b; }
 async function runAll(items,label){
   if(!(await authOK())){ $("#err").textContent="연구자 토큰이 필요합니다(서버 EXPERIMENT_ADMIN_TOKEN)."; return; }
-  stopFlag=false; setBusy(true); $("#err").textContent=""; calls=0; const done=new Set(ROWS.map(r=>r.trial_id)); const todo=items.filter(i=>!done.has(i.trial_id)); const tot=items.length;
+  // 다른 브라우저·원격 실행에서 이미 서버에 저장한 시행도 건너뛴다(/ids)
+  stopFlag=false; setBusy(true); $("#err").textContent=""; calls=0; const done=new Set(ROWS.map(r=>r.trial_id)); try{ const r=await fetch("/experiment/bench/ids?run="+encodeURIComponent(val("run")),{headers:hdr()}); if(r.ok) (await r.json()).forEach(i=>done.add(i)); }catch(e){}
+  const todo=items.filter(i=>!done.has(i.trial_id)); const tot=items.length;
   let n=tot-todo.length; const t0=performance.now();
   for(const it of todo){ if(stopFlag) break; $("#curt").textContent=`${it.speller}${it.context_condition?" · "+it.context_condition:""} — ${it.s.target}`; $("#prog").textContent=`${label}: ${n}/${tot} 완료`;
-    let res; try{ res=await runTrial(it); }catch(e){ $("#err").textContent="시행 오류: "+e.message; res=null; }
+    let res=null; for(let k=0;k<3&&!stopFlag;k++){ try{ res=await runTrial(it); }catch(e){ $("#err").textContent="시행 오류: "+e.message; res=null; } if(!res||res.row.note!=="speller_not_ready") break; $("#err").textContent="Speller 준비 지연 — 다시 시도 "+(k+1); res=null; }   // 준비 실패는 기록하지 않고 다시(서버 깨우기)
     if(res){ keep(res); n++; $("#pbar").style.width=(100*n/tot)+"%"; const eta=(performance.now()-t0)/(n-(tot-todo.length)||1)*(tot-n)/1000; $("#prog").textContent=`${label}: ${n}/${tot} 완료 · API 호출 ${calls} · 남은 시간 약 ${Math.round(eta)}초`; render();
       if(res.row.status==="api_error") $("#err").textContent=`API 오류: ${res.row.note}`; if(calls>num("tcap")){ $("#err").textContent="전체 호출 상한 도달 — 중단"; break; } } }
   $("#curt").textContent=""; setBusy(false); $("#prog").textContent+=stopFlag?" · 중지됨(같은 run_id로 재개 가능)":" · 종료"; render();
@@ -209,7 +211,8 @@ $("#stop").onclick=()=>{ stopFlag=true; };
 $("#giveup").onclick=()=>{ if(cur) cur.giveup=true; };
 $("#pilot").onclick=async()=>{ const ex=val("exp"), sents=ex==="3"?chosenSents().slice(0,num("pn")):pilotSents(num("pn")); if(!sents.length){ $("#err").textContent="문장이 없습니다."; return; }
   const items=plan({sents,conds:chosenConds(),repeats:1,pilot:true}); await runAll(items,"파일럿");
-  const rows=ROWS.filter(r=>r.pilot&&r.run_id===val("run")+"-p"&&r.experiment!==undefined); const bad=rows.filter(r=>!r.verify.ok||r.status==="aborted"||r.status==="api_error");
+  if(items.some(i=>!ROWS.some(r=>r.trial_id===i.trial_id))) await loadServer();   // 다른 곳에서 이미 끝낸 파일럿 시행을 판정에 포함
+  const rows=ROWS.filter(r=>r.pilot&&r.run_id===val("run")+"-p"&&String(r.experiment).split(",").includes(ex)); const bad=rows.filter(r=>!r.verify.ok||r.status==="aborted"||r.status==="api_error");
   const byS={}; rows.forEach(r=>{ (byS[r.speller]??=[]).push(r.api_calls); }); const avg=Object.fromEntries(Object.entries(byS).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]));
   PILOT={run:val("run"),n:rows.length,bad:bad.length,mock:mock(),avg,exp:ex,ts:Date.now(),okv:rows.length>0&&!bad.length}; LS.set("bench_pilot",PILOT); gate(); };
 $("#full").onclick=async()=>{ const ex=val("exp"), sents=chosenSents(), conds=chosenConds(); const items=plan({sents,conds,repeats:num("rep"),pilot:false}); await runAll(items,"전체"); };
@@ -245,12 +248,13 @@ const data=rows=>({trials:rows.map(({verify,...r})=>({...r,verify_ok:verify&&ver
 async function figs(){ const rows=ROWS.filter(r=>!r.mock||true); if(!rows.length||!val("tok")){ return; } const r=await build("figures.json",rows); if(!r.ok){ $("#stb").innerHTML=`<tr><td class="sub">${esc((await r.json()).detail||"")}</td></tr>`; return; }
   const f=await r.json(); $("#figs").innerHTML=Object.entries(f).map(([n,s])=>`<div><div class="actions"><b>${esc(n)}</b><button class="ghost" data-png="${esc(n)}">PNG</button><a href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}" download="${esc(n)}"><button class="ghost" type="button">SVG</button></a></div>${s}</div>`).join(""); window.FIG=f; }
 document.addEventListener("click",e=>{ const n=e.target.dataset&&e.target.dataset.png; if(!n) return; const svg=window.FIG[n], img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=img.width*2; c.height=img.height*2; const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); const a=document.createElement("a"); a.href=c.toDataURL("image/png"); a.download=n.replace(".svg",".png"); a.click(); }; img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
-function formPost(action,fields){ const f=$("#dlform"); f.action=action; f.querySelector("[name=token]").value=val("tok"); f.querySelector("[name=data]").value=fields||""; f.submit(); }
+function formPost(action,fields){ const f=$("#dlform"); f.action=action; f.querySelector("[name=token]").value=val("tok"); f.querySelector("[name=data]").value=fields||""; f.querySelector("[name=run]").value=val("run"); f.submit(); }
 $("#dlx").onclick=()=>formPost("/experiment/bench/download/benchmark_results.xlsx"); $("#dlj").onclick=()=>formPost("/experiment/bench/download/results.json");
 $("#dlxl").onclick=()=>formPost("/experiment/bench/build/benchmark_results.xlsx",JSON.stringify(data(ROWS))); $("#dlf").onclick=()=>formPost("/experiment/bench/build/figures.zip",JSON.stringify(data(ROWS)));
 $("#clr").onclick=()=>{ if(!confirm("이 브라우저에 저장된 시행 기록을 지웁니다(서버 기록은 그대로). 계속할까요?")) return; ROWS=[];PEND=[];MEM={events:[],api:[],sent:{}}; LS.set("bench_rows",[]); LS.set("bench_pend",[]); $("#figs").innerHTML=""; render(); };
-$("#srvload").onclick=async()=>{ try{ const r=await fetch("/experiment/bench/data",{headers:hdr()}); if(!r.ok) throw Error((await r.json()).detail); const d=await r.json(); const have=new Set(ROWS.map(x=>x.trial_id));
-  d.trials.forEach(t=>{ if(!have.has(t.trial_id)) ROWS.push({...t,verify:{ok:t.verify_ok!==false,notes:[]}}); }); MEM.events=d.events; MEM.api=d.api; d.sentences.forEach(s=>MEM.sent[s.sentence_id+"|"+s.group]=s); LS.set("bench_rows",ROWS); render(); $("#qn").textContent=`서버 ${d.trials.length}시행 불러옴`; }catch(e){ $("#err").textContent="불러오기 실패: "+e.message; } };
+async function loadServer(){ try{ const r=await fetch("/experiment/bench/data?run="+encodeURIComponent(val("run")),{headers:hdr()}); if(!r.ok) throw Error((await r.json()).detail); const d=await r.json(); const have=new Set(ROWS.map(x=>x.trial_id));
+  d.trials.forEach(t=>{ if(!have.has(t.trial_id)) ROWS.push({...t,verify:{ok:t.verify_ok!==false,notes:[]}}); }); MEM.events=d.events; MEM.api=d.api; d.sentences.forEach(s=>MEM.sent[s.sentence_id+"|"+s.group]=s); LS.set("bench_rows",ROWS); render(); $("#qn").textContent=`서버 ${d.trials.length}시행 불러옴`; }catch(e){ $("#err").textContent="불러오기 실패: "+e.message; } }
+$("#srvload").onclick=loadServer;
 async function authOK(){ if(!val("tok")){ $("#tokst").textContent="토큰 필요"; return false; } try{ const r=await fetch("/experiment/bench/auth",{headers:hdr()}); $("#tokst").textContent=r.ok?"인증됨":(r.status===403?"서버에 토큰이 설정되지 않음":"토큰이 맞지 않음"); return r.ok; }catch(e){ return false; } }
 $("#tok").addEventListener("change",async()=>{ sessionStorage.setItem("bench_tok",val("tok")); await authOK(); flush(); });
 
