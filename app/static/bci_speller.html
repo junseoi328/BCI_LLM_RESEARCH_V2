@@ -98,6 +98,8 @@ input,select,textarea{font:inherit;color:var(--ink-900)}
 .ghost-btn:hover{color:var(--ink-900)}
 .link-btn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
+#nudge{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(92vw,420px);padding:var(--sp-3,12px) var(--sp-4,16px);border-radius:var(--r-md);background:var(--ink-900);color:#fff;font-size:var(--fs-xs);line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
+#nudge.on{opacity:1}
 .unit-hint{margin:0;font-size:var(--fs-xs);line-height:1.6;color:var(--ink-500)}
 .empty{padding:var(--sp-6);text-align:center;color:var(--ink-500);border:1px dashed var(--line-strong);border-radius:var(--r-md)}
 textarea,select,.chat-input-row input,.exp-strip input{
@@ -1214,7 +1216,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.29.0</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.29.1</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1465,7 +1467,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.29.0</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.29.1</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2327,8 +2329,17 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.29.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.29.1",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
+/* 거절 안내는 화면 위쪽(#notice)에만 써서, 폰에서 키보드를 보는 중엔 아무 반응이 없어 보였다(? 가 안 눌린다는 제보).
+   지금 보이는 화면 아래에 잠깐 띄운다. */
+let nudgeT=0;
+function nudge(message){
+  announce(message);
+  let t=document.getElementById("nudge");
+  if(!t){ t=document.createElement("div"); t.id="nudge"; t.setAttribute("role","status"); document.body.appendChild(t); }
+  t.textContent=message; t.classList.add("on"); clearTimeout(nudgeT); nudgeT=setTimeout(()=>t.classList.remove("on"),2800);
+}
 function saveDraft(){
   try{ sessionStorage.setItem("bci_draft_v1", JSON.stringify({
     partner:state.partner,situation:state.situation,initials:state.initials,breaks:state.breaks||[],
@@ -3081,7 +3092,7 @@ function handleKey(t,v){
     }
     if((state.jamoTarget!==null || state.pickPos) && (v==="back"||v==="delword")){ state.pickPos=null; cancelGuided("글자 완성을 취소했습니다."); loopFinish({key:v,type:"fn"}); return; }
     if(state.pickPos && t!=="cand"){ announce("완성할 글자를 1~5번으로 골라 주세요. 그만두려면 ⌫."); loopFinish({key:v,type:t,rejected:1}); return; }
-    if(state.jamoTarget!==null && (v==="space"||t==="punct")){ announce("먼저 빨간 글자를 완성해 주세요. 그만두려면 ⌫ 글자."); loopFinish({key:v,type:t,rejected:1}); return; }
+    if(state.jamoTarget!==null && (v==="space"||t==="punct")){ nudge("먼저 빨간 글자를 완성해 주세요. 그만두려면 ⌫ 글자."); loopFinish({key:v,type:t,rejected:1}); return; }
     if(state.jamoTarget===null && t==="cho") setGuide("");
   }
   // v3.23 Auto-toggle: 자음 → 모음판이 저절로(그 자음이 새 글자의 초성)
@@ -3146,12 +3157,12 @@ async function pressPunct(ch){
   // 서버 세션이 있으면 확정이 비동기라, 기다리지 않으면 부호가 단어보다 먼저 붙었다("자기야. 밥")
   if(word){ await commitText(word,{key:"punct",type:"punct",picked:"spelled"}); }
   else if(state.initials){
-    announce("글자를 다 완성한 뒤에 문장부호를 넣어주세요. 후보에서 고르거나 모음을 눌러주세요.");
+    nudge("글자를 다 완성한 뒤에 문장부호를 넣어주세요. 후보에서 고르거나 모음을 눌러주세요.");
     loopFinish({key:ch,type:"punct",rejected:1});
     return;
   }
   if(!state.committed){
-    announce("먼저 말을 입력해주세요.");
+    nudge("먼저 말을 입력해주세요.");
     loopFinish({key:ch,type:"punct",rejected:1});
     return;
   }
