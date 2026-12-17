@@ -11,7 +11,7 @@ import zipfile
 from collections import defaultdict
 from xml.sax.saxutils import escape
 
-METRICS = [("selection_count", "입력 횟수(선택 수)"), ("elapsed_sec", "실측 경과 시간(초, 자동화 오버헤드 포함)"), ("estimated_bci_sec", "예상 BCI 시간(초)")]
+METRICS = [("selection_count", "입력 횟수(선택 수)"), ("typing_sec", "첫 입력~마지막 완성 시간(초)"), ("elapsed_sec", "실측 경과 시간(초, 자동화 오버헤드 포함)"), ("estimated_bci_sec", "예상 BCI 시간(초)")]
 LENGTHS = ["Short", "Medium", "Long"]
 COND_ORDER = ["Direct", "Initial", "AutoToggle", "Hybrid", "None", "Conversation", "Situation", "Both"]
 
@@ -41,11 +41,36 @@ def summarize(trials: list[dict]) -> list[dict]:
         for m, _ in METRICS:
             by = defaultdict(list)
             for r in ok:
-                by[r["sentence_id"]].append(float(r[m]))
+                if r.get(m) is not None:                                   # 이전 버전 시행에는 typing_sec 이 없다
+                    by[r["sentence_id"]].append(float(r[m]))
             v = [st.mean(x) for x in by.values()]
             row[m + "_mean"] = st.mean(v) if v else None
             row[m + "_sd"] = st.stdev(v) if len(v) > 1 else None
             row[m + "_sentence_n"] = len(v)
+        out.append(row)
+    return out
+
+
+def by_sentence(trials: list[dict]) -> list[dict]:
+    """문장 × 조건 한 표(엑셀 '문장별' 시트): 문장마다 조건별 성공 수·선택 수·첫 입력~완성 시간·예상 BCI 시간(성공 시행 평균)."""
+    trials = [r for r in trials if not r.get("pilot")] or trials
+    g, first = defaultdict(list), {}
+    for r in trials:
+        for ex in str(r["experiment"]).split(","):
+            k = (ex, r["sentence_id"])
+            g[k, r["context_condition"] if ex == "3" else r["speller"]].append(r)
+            first.setdefault(k, r)
+    out = []
+    for k in sorted(first, key=lambda k: (k[0], k[1])):
+        r0 = first[k]
+        row = {"experiment": k[0], "sentence_id": k[1], "length_group": r0["length_group"], "syllables": r0.get("syllables"), "target": r0["target"]}
+        for c in sorted({c for (kk, c) in g if kk == k}, key=_co):
+            rr = g[k, c]
+            ok = [r for r in rr if r["success"]]
+            row[f"{c} 성공"] = f"{len(ok)}/{len(rr)}"
+            for m, lab in (("selection_count", "선택 수"), ("typing_sec", "첫입력~완성(초)"), ("estimated_bci_sec", "예상 BCI(초)")):
+                v = [float(r[m]) for r in ok if r.get(m) is not None]
+                row[f"{c} {lab}"] = round(st.mean(v), 2) if v else None
         out.append(row)
     return out
 
@@ -92,10 +117,10 @@ def _sheet(rows: list[dict]) -> str:
 
 
 def xlsx(data: dict) -> bytes:
-    """data = {"trials","events","api","sentences"}. 시트: Trials · Events · API · Sentences · Summary."""
+    """data = {"trials","events","api","sentences"}. 시트: Trials · Events · API · Sentences · Summary · BySentence(문장 × 조건)."""
     trials = data.get("trials", [])
     summ = summarize(trials)
-    sheets = [("Trials", trials), ("Events", data.get("events", [])), ("API", data.get("api", [])), ("Sentences", data.get("sentences", [])), ("Summary", summ)]
+    sheets = [("Trials", trials), ("Events", data.get("events", [])), ("API", data.get("api", [])), ("Sentences", data.get("sentences", [])), ("Summary", summ), ("BySentence", by_sentence(trials) if trials else [])]
     ct = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
           '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'

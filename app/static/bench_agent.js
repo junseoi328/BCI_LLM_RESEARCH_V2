@@ -39,8 +39,10 @@
   function jongKeys(t){ return !t?[{t:"fn",v:"commit"}]:JONG_MAIN.has(t)?[{t:"cho",v:t}]:[{t:"fn",v:"jong2"},{t:"cho",v:t}]; }
 
   /** 후보가 목표의 남은 부분과 맞는가(접두 일치). 자모가 섞인(미완성) 후보는 거른다. */
-  function validCands(snap,rem){
-    const out=[]; snap.slots.forEach((s,i)=>{ const n=nrm(s.text); if(n&&!isJamo(s.text)&&rem.startsWith(n)&&snap.keys.includes("cand:"+i)) out.push({i,len:n.length,src:s.src}); });
+  /* ends: 고를 수 있는 끝 위치(rem 기준 음절 수) — 목표의 어절 경계. 후보를 고르면 그 말이 한 단어로 확정되므로,
+     어절 중간에서 끝나는 후보(‘주세요’의 ‘주’)를 고르면 남은 ‘세요’를 이어 칠 수 없어 시행이 막힌다. */
+  function validCands(snap,rem,ends){
+    const out=[]; snap.slots.forEach((s,i)=>{ const n=nrm(s.text); if(n&&!isJamo(s.text)&&rem.startsWith(n)&&(!ends||ends.has(n.length))&&snap.keys.includes("cand:"+i)) out.push({i,len:n.length,src:s.src}); });
     return out.sort((a,b)=>b.len-a.len||a.i-b.i);
   }
   /**
@@ -55,7 +57,8 @@
     if(!rem&&!snap.ini) return snap.committed?{act:{t:"fn",v:"commit"}}:{done:true};     // 마지막 확정(✓) — 문장 후보를 골랐으면 이미 확정됨
     const remSyl=flat(parse(text)).slice(flat(parse(text)).length-rem.length);
     const n=[...snap.ini].length, busy=snap.ai.inflight>0||snap.ai.debounce;
-    const best=snap.scr==="cons"?validCands(snap,rem)[0]:null;
+    const ends=new Set(); { let k=0; for(const w of parse(text)){ k+=w.length; if(k>out.length) ends.add(k-out.length); } }
+    const best=snap.scr==="cons"?validCands(snap,rem,ends)[0]:null;
     if(best) return {act:{t:"cand",v:best.i}};
     if(n<rem.length){                                              // 아직 칠 초성이 남음
       if(cfg.aiEvery&&n>0&&n%cfg.aiEvery===0&&busy&&!mem.waited["m"+n+"|"+snap.ini]) return {wait:"ai",key:"m"+n+"|"+snap.ini};

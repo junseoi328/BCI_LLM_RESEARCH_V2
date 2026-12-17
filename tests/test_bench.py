@@ -62,7 +62,10 @@ def test_xlsx_and_figures_wellformed():
     except ImportError:
         return
     wb = openpyxl.load_workbook(io.BytesIO(be.xlsx({"trials": rows})))
-    assert wb.sheetnames == ["Trials", "Events", "API", "Sentences", "Summary"] and wb["Trials"].max_row == 4 and wb["Summary"]["A1"].value == "experiment"
+    assert wb.sheetnames == ["Trials", "Events", "API", "Sentences", "Summary", "BySentence"] and wb["Trials"].max_row == 4 and wb["Summary"]["A1"].value == "experiment"
+    bs = be.by_sentence(rows)                               # 문장 × 조건 한 표(성공 시행 평균)
+    assert any(r.get("AutoToggle 선택 수") == 30 for r in bs) and any(r.get("Direct 선택 수") == 14 for r in bs)
+    assert all(r.get("typing_sec_mean") is None for r in be.summarize(rows))   # 이전 시행(typing_sec 없음)도 요약된다
     figs = be.figures(rows)
     assert {"Exp1_selection_count_mean.svg", "Exp2_success_rate.svg", "Exp1_estimated_bci_sec_mean.svg"} <= set(figs)
     for s in figs.values():

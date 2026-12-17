@@ -2,6 +2,12 @@
    실행: BASE=http://localhost:8000 node tests/bench_agent.test.cjs */
 const { chromium } = require('playwright'); const fs = require('fs'); const A = require('../app/static/bench_agent.js');
 const BASE = process.env.BASE || 'http://localhost:8767', S = JSON.parse(fs.readFileSync(__dirname + '/../app/static/bench_sentences.json', 'utf8'));
+// 후보는 목표의 어절 경계에서 끝날 때만 고른다(‘주세요’의 ‘주’를 고르면 남은 ‘세요’를 칠 수 없어 시행이 막혔다)
+{ const sn = (out, ini, texts) => ({ out, ini, scr: 'cons', slots: texts.map(text => ({ text })), keys: texts.map((_, i) => 'cand:' + i), ai: { inflight: 0 }, breaks: [], spelled: {} });
+  const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) { console.log('FAIL boundary', m, JSON.stringify(a)); process.exitCode = 1; } };
+  eq(A.step('Initial', '물 주세요', sn('물', 'ㅈ', ['주', '주세요']), {}, {}).act, { t: 'cand', v: 1 }, '단어 끝까지 맞는 후보');
+  eq(A.step('Initial', '물 주세요', sn('물', 'ㅈ', ['주', '좀']), {}, {}).act, { t: 'cho', v: 'ㅅ' }, '어절 중간 후보는 고르지 않고 다음 초성');
+  eq(A.step('Initial', '물 주세요', sn('', 'ㅁ', ['물 주세요']), {}, {}).act, { t: 'cand', v: 0 }, '문장 후보'); }
 (async () => { const b = await chromium.launch(); let bad = 0, n = 0;
   for (const cond of ['D', 'A']) { const p = await b.newPage({ viewport: { width: 1920, height: 1080 } }); p.on('pageerror', e => { console.log('ERR', e.message); bad++; });
     await p.goto(BASE + '/speller?exp=1&bench=1'); await p.evaluate(() => { window.got = []; addEventListener('message', e => { if (e.data && e.data.kind) got.push(e.data); }); });

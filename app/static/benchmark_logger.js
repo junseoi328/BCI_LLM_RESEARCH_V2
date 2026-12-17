@@ -16,10 +16,11 @@
     finish(output,status,selectionSec=3,extra={},endClock=null){
       if(this.done) throw Error("Trial already ended");
       this.endBlockedWait(); const elapsed_sec=((endClock??this.clock())-this.start)/1000;   // endClock: 수동 모드에서 마지막 선택이 기록된 시각(완료 감지 지연 제외)
-      const selection_count=this.events.filter(e=>e.selection).length;
+      const sels=this.events.filter(e=>e.selection), selection_count=sels.length;
+      const typing_sec=sels.length?Math.max(0,elapsed_sec-sels[0].elapsed_ms/1000):null;   // 첫 입력(첫 선택)부터 마지막 완성까지 — 화면이 뜬 뒤 첫 키까지의 준비 시간을 뺀 값
       const success=status==="submitted"&&norm(output)===norm(this.meta.target);
       this.done=true;
-      return {...this.meta,...extra,output,status,success,selection_count,elapsed_sec,ai_wait_sec:this.waitMs/1000,selection_sec:selectionSec,estimated_bci_sec:selection_count*selectionSec+this.waitMs/1000,
+      return {...this.meta,...extra,output,status,success,selection_count,elapsed_sec,typing_sec,ai_wait_sec:this.waitMs/1000,selection_sec:selectionSec,estimated_bci_sec:selection_count*selectionSec+this.waitMs/1000,
               api_calls:this.api.length,api_errors:this.api.filter(a=>!a.ok&&!a.aborted).length};
     }
   }
