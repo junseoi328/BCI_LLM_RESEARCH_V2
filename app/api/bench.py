@@ -111,13 +111,13 @@ async def download(name: str, request: Request):
 
 @router.post("/build/{name}")
 async def build(name: str, request: Request):
-    """이 브라우저가 가진 시행으로 파일 만들기(저장 없음, 순수 변환). 폼 필드 token, data=JSON. 다운로드는 관리자만."""
+    """이 브라우저가 가진 시행으로 파일 만들기(저장 없음, 서버 자료를 읽지 않는 순수 변환). 폼 필드 data=JSON.
+    v3.29.4: 토큰 없이도 된다 — 웹에서 버튼만으로 실험하고 자기 결과를 Excel·Figure로 받는다. 서버 저장분 읽기는 여전히 관리자만."""
     from urllib.parse import parse_qs
     raw = await request.body()
     if len(raw) > 40_000_000:
         raise HTTPException(413, "너무 큼")
     q = parse_qs(raw.decode("utf-8", "ignore"))
-    _admin((q.get("token") or [""])[0])
     try:
         d = json.loads((q.get("data") or [""])[0])
     except ValueError:

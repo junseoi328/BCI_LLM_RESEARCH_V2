@@ -26,6 +26,7 @@
 - **v3.29.1**: 문장부호(?) 거절 안내(`nudge`)를 화면 아래 토스트로도 띄움 — 폰에서 `#notice`가 화면 밖이라 "?가 안 눌린다"로 보였음.
 - **v3.29.2 자동 실험**: 에이전트는 목표의 어절 경계에서 끝나는 후보만 고른다(`validCands(snap,rem,ends)` — ‘주세요’의 ‘주’를 고르면 시행이 막혔음, 로컬만 Initial 성공 7→18/30). 시행에 `typing_sec`(첫 선택~완성) 추가, Excel에 `BySentence`(문장 × 조건) 시트. bench_ui 재실행 전 서버 DB를 비울 것(`EXPERIMENT_DB_PATH`, 같은 run_id는 건너뜀).
 - **v3.29.3 사용자화 문맥**: `/predict`·`/choose`에 `partner_detail`(회원가입 세부 관계, 예 '가족 · 엄마')과 `known_names`(계정이 기억한 이름 ≤20, 한글 2~10자만)를 보낸다(`personalCtx()`, 실험 모드는 안 보냄). 서버는 `clean_names`로 거르고 `names_line`으로 "초성이 정확히 맞을 때만 사용" 문맥에 넣는다. speller_ui 8번(Pseudo-online) 테스트는 부하 시 5초 타임아웃으로 가끔 실패(기존 플레이키).
+- **v3.29.4 토큰 없이 웹 실험**: `/experiment/bench`는 토큰 없이도 파일럿·전체 실행이 되고 결과는 그 브라우저에 남는다. `/build/{name}`(브라우저 결과 → Excel·Figure 변환)은 토큰 불필요, 서버 저장(`/trial`)·서버 읽기(`/data`·`/download`)는 여전히 관리자 토큰. Render는 `autoDeployTrigger: checksPass` — CI(browser·test) 실패 시 배포 안 됨.
 11. **정직·안전**: 실시간 EEG 판독 없음(OpenBCI는 자극·기록·오프라인 CCA까지)을 화면·문서에 명시, 실제 자극은 광과민성 경고 체크 후에만·Esc 즉시 정지, 수치는 보류 세트 기준으로만. 데이터는 라이선스 확인(전공서·원문 재배포 금지), 개인 학습은 기기에만(환자를 고른 경우에만 그 환자 DB에도), `.env`의 API 키는 읽지도 출력하지도 않는다.
 12. **완료 기준**: 테스트 전부 통과 → 버전 문자열(푸터·eyebrow·metrics) 올림 (origin/main 값 기준 — WIP·이전 배포가 이미 올렸을 수 있다) → 배포 후 `curl …/speller | grep -o "· v[0-9.]*<"`로 라이브 확인 → 프로젝트 문서 1개(변경·측정·한계).
 

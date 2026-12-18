@@ -86,6 +86,9 @@ def test_trial_upload_auth_dedupe_and_downloads(client):
     r = client.post("/experiment/bench/download/benchmark_results.xlsx", content="token=secret", headers={"Content-Type": "application/x-www-form-urlencoded"})
     assert r.status_code == 200 and r.content[:2] == b"PK"
     assert client.post("/experiment/bench/build/figures.json", content="token=secret&data=" + json.dumps({"trials": []}), headers={"Content-Type": "application/x-www-form-urlencoded"}).status_code == 409   # 실측 없으면 거부
+    ok = client.post("/experiment/bench/build/benchmark_results.xlsx", content="data=" + json.dumps({"trials": [T("a")]}), headers={"Content-Type": "application/x-www-form-urlencoded"})
+    assert ok.status_code == 200 and ok.content[:2] == b"PK"            # v3.29.4: 이 브라우저 결과 변환은 토큰 없이
+    assert client.post("/experiment/bench/download/benchmark_results.xlsx", content="token=", headers={"Content-Type": "application/x-www-form-urlencoded"}).status_code == 401   # 서버 저장분은 여전히 관리자만
     for f in ("benchmark_logger.js", "bench_agent.js", "bench_sentences.json"):
         assert client.get(f"/experiment/bench/file/{f}").status_code == 200
     assert client.get("/experiment/bench/file/../main.py").status_code in (404, 422)

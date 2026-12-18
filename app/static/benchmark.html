@@ -25,7 +25,7 @@ details summary{cursor:pointer;font-weight:600}
 
 <div class="card"><h2>1 · 설정</h2>
 <div class="row">
-<div><label>연구자 토큰 (EXPERIMENT_ADMIN_TOKEN)</label><input id="tok" type="password" autocomplete="off" placeholder="서버에 설정한 값"><div class="sub" id="tokst">미확인</div></div>
+<div><label>연구자 토큰 (선택 — 서버 저장·서버 전체 다운로드용)</label><input id="tok" type="password" autocomplete="off" placeholder="없어도 실행·Excel(이 브라우저) 가능"><div class="sub" id="tokst">미확인</div></div>
 <div><label>실험자 라벨 (operator_id, 익명)</label><input id="op" value="auto01" maxlength="40"></div>
 <div><label>실행 ID (run_id) — 실험 1·2·3 같은 값, 같은 값으로 재개</label><input id="run" maxlength="40"></div>
 <div><label>반복 번호(repeat) 개수</label><input id="rep" type="number" min="1" max="20" value="1"></div>
@@ -196,9 +196,9 @@ setInterval(flush,3000);
 /* ---------- 실행 제어 ---------- */
 function setBusy(b){ running=b; ["pilot","full"].forEach(i=>$("#"+i).disabled=b||(i==="full"&&!gateOk())); $("#stop").disabled=!b; }
 async function runAll(items,label){
-  if(!(await authOK())){ $("#err").textContent="연구자 토큰이 필요합니다(서버 EXPERIMENT_ADMIN_TOKEN)."; return; }
+  const authed=await authOK();
   // 다른 브라우저·원격 실행에서 이미 서버에 저장한 시행도 건너뛴다(/ids)
-  stopFlag=false; setBusy(true); $("#err").textContent=""; calls=0; const done=new Set(ROWS.map(r=>r.trial_id)); try{ const r=await fetch("/experiment/bench/ids?run="+encodeURIComponent(val("run")),{headers:hdr()}); if(r.ok) (await r.json()).forEach(i=>done.add(i)); }catch(e){}
+  stopFlag=false; setBusy(true); $("#err").textContent=authed?"":"토큰 없이 실행합니다: 결과는 이 브라우저에 저장되고 [Excel(이 브라우저)]로 내려받습니다. 토큰을 넣으면 서버에도 저장됩니다."; calls=0; const done=new Set(ROWS.map(r=>r.trial_id)); try{ const r=await fetch("/experiment/bench/ids?run="+encodeURIComponent(val("run")),{headers:hdr()}); if(r.ok) (await r.json()).forEach(i=>done.add(i)); }catch(e){}
   const todo=items.filter(i=>!done.has(i.trial_id)); const tot=items.length;
   let n=tot-todo.length; const t0=performance.now();
   for(const it of todo){ if(stopFlag) break; $("#curt").textContent=`${it.speller}${it.context_condition?" · "+it.context_condition:""} — ${it.s.target}`; $("#prog").textContent=`${label}: ${n}/${tot} 완료`;
@@ -245,7 +245,7 @@ function render(){ const v=ROWS.slice(-60).reverse(); $("#vtb").innerHTML="<tr><
   figs(); gate(); }
 async function build(name,rows){ const d=data(rows||ROWS); const r=await fetch("/experiment/bench/build/"+name,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({token:val("tok"),data:JSON.stringify(d)})}); return r; }
 const data=rows=>({trials:rows.map(({verify,...r})=>({...r,verify_ok:verify&&verify.ok})),events:MEM.events,api:MEM.api,sentences:Object.values(MEM.sent)});
-async function figs(){ const rows=ROWS.filter(r=>!r.mock||true); if(!rows.length||!val("tok")){ return; } const r=await build("figures.json",rows); if(!r.ok){ $("#stb").innerHTML=`<tr><td class="sub">${esc((await r.json()).detail||"")}</td></tr>`; return; }
+async function figs(){ const rows=ROWS.filter(r=>!r.mock||true); if(!rows.length){ return; } const r=await build("figures.json",rows); if(!r.ok){ $("#stb").innerHTML=`<tr><td class="sub">${esc((await r.json()).detail||"")}</td></tr>`; return; }
   const f=await r.json(); $("#figs").innerHTML=Object.entries(f).map(([n,s])=>`<div><div class="actions"><b>${esc(n)}</b><button class="ghost" data-png="${esc(n)}">PNG</button><a href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}" download="${esc(n)}"><button class="ghost" type="button">SVG</button></a></div>${s}</div>`).join(""); window.FIG=f; }
 document.addEventListener("click",e=>{ const n=e.target.dataset&&e.target.dataset.png; if(!n) return; const svg=window.FIG[n], img=new Image(); img.onload=()=>{ const c=document.createElement("canvas"); c.width=img.width*2; c.height=img.height*2; const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); const a=document.createElement("a"); a.href=c.toDataURL("image/png"); a.download=n.replace(".svg",".png"); a.click(); }; img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg); });
 function formPost(action,fields){ const f=$("#dlform"); f.action=action; f.querySelector("[name=token]").value=val("tok"); f.querySelector("[name=data]").value=fields||""; f.querySelector("[name=run]").value=val("run"); f.submit(); }
@@ -255,7 +255,7 @@ $("#clr").onclick=()=>{ if(!confirm("이 브라우저에 저장된 시행 기록
 async function loadServer(){ try{ const r=await fetch("/experiment/bench/data?run="+encodeURIComponent(val("run")),{headers:hdr()}); if(!r.ok) throw Error((await r.json()).detail); const d=await r.json(); const have=new Set(ROWS.map(x=>x.trial_id));
   d.trials.forEach(t=>{ if(!have.has(t.trial_id)) ROWS.push({...t,verify:{ok:t.verify_ok!==false,notes:[]}}); }); MEM.events=d.events; MEM.api=d.api; d.sentences.forEach(s=>MEM.sent[s.sentence_id+"|"+s.group]=s); LS.set("bench_rows",ROWS); render(); $("#qn").textContent=`서버 ${d.trials.length}시행 불러옴`; }catch(e){ $("#err").textContent="불러오기 실패: "+e.message; } }
 $("#srvload").onclick=loadServer;
-async function authOK(){ if(!val("tok")){ $("#tokst").textContent="토큰 필요"; return false; } try{ const r=await fetch("/experiment/bench/auth",{headers:hdr()}); $("#tokst").textContent=r.ok?"인증됨":(r.status===403?"서버에 토큰이 설정되지 않음":"토큰이 맞지 않음"); return r.ok; }catch(e){ return false; } }
+async function authOK(){ if(!val("tok")){ $("#tokst").textContent="토큰 없음 — 결과는 이 브라우저에만 저장(실행·Excel 가능)"; return false; } try{ const r=await fetch("/experiment/bench/auth",{headers:hdr()}); $("#tokst").textContent=r.ok?"인증됨":(r.status===403?"서버에 토큰이 설정되지 않음":"토큰이 맞지 않음"); return r.ok; }catch(e){ return false; } }
 $("#tok").addEventListener("change",async()=>{ sessionStorage.setItem("bench_tok",val("tok")); await authOK(); flush(); });
 
 /* ---------- 시작 ---------- */
