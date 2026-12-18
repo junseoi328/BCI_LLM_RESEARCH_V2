@@ -105,3 +105,18 @@ def test_ids_and_run_filter_for_remote_resume(client):
     assert len(client.get("/experiment/bench/data", headers=H).json()["trials"]) == 3
     r = client.post("/experiment/bench/download/results.json", content="token=secret&run=R2", headers={"Content-Type": "application/x-www-form-urlencoded"})
     assert [t["trial_id"] for t in r.json()["trials"]] == ["R2.Direct.S01.r1"]
+
+
+def test_table_xlsx_for_human_experiment(client):
+    """v3.29.5 사람 실험 문장별 Excel: 토큰 없이 브라우저 행을 xlsx 로(한글 시트 이름 포함)."""
+    rows = [{"실험": "A", "문장번호": 7, "완성_문장": "물 줘", "글자수": 6, "총_입력_키_수": 10, "efficiency": 0.6}]
+    r = client.post("/experiment/bench/table/experiment_results.xlsx", content="data=" + json.dumps({"sheets": [{"name": "문장별", "rows": rows}, {"name": "회차 기록", "rows": []}]}),
+                    headers={"Content-Type": "application/x-www-form-urlencoded"})
+    assert r.status_code == 200 and r.content[:2] == b"PK"
+    assert client.post("/experiment/bench/table/x.xlsx", content="data=oops", headers={"Content-Type": "application/x-www-form-urlencoded"}).status_code == 422
+    try:
+        import openpyxl
+    except ImportError:
+        return
+    wb = openpyxl.load_workbook(io.BytesIO(r.content))
+    assert wb.sheetnames == ["문장별", "회차 기록"] and wb["문장별"]["A1"].value == "실험" and wb["문장별"]["F2"].value == 0.6

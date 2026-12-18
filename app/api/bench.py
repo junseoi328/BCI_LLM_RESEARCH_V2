@@ -123,3 +123,24 @@ async def build(name: str, request: Request):
     except ValueError:
         raise HTTPException(422, "data 가 JSON 이 아닙니다")
     return _make(name, d)
+
+
+@router.post("/table/{name}")
+async def table(name: str, request: Request):
+    """사람 실험(스펠러 '실험 세팅' 루프)의 문장별·루프별 기록을 Excel 로 — 브라우저가 가진 행의 순수 변환(저장 없음, 토큰 불필요).
+    폼 필드 data = {"sheets":[{"name":"문장별","rows":[{…}]}, …]}."""
+    from urllib.parse import parse_qs
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,60}\.xlsx", name):
+        raise HTTPException(404, "없는 파일")
+    raw = await request.body()
+    if len(raw) > 20_000_000:
+        raise HTTPException(413, "너무 큼")
+    try:
+        d = json.loads((parse_qs(raw.decode("utf-8", "ignore")).get("data") or [""])[0])
+        sheets = [(str(x["name"])[:31] or f"Sheet{i}", [r for r in x["rows"] if isinstance(r, dict)][:50000]) for i, x in enumerate(d["sheets"][:6], 1)]
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(422, "data 형식이 올바르지 않습니다")
+    return Response(bench_export.table_xlsx(sheets), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+

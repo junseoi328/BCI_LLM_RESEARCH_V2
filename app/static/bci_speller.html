@@ -406,6 +406,11 @@ body:has(.kb.stim) .kb-card{box-shadow:var(--shadow-3)}
 .settings-row label{display:block;margin:var(--sp-3) 0 6px;font-size:var(--fs-sm);font-weight:650;color:var(--ink-700)}
 .settings-row .unit-hint{margin-top:var(--sp-2)}
 .exp-strip{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;font-size:var(--fs-sm)}
+.x-bar{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-2);font-size:16px;font-weight:600}
+.x-prog{flex:1 1 160px;height:8px;border-radius:999px;background:var(--line,#ddd);overflow:hidden}
+.x-prog i{display:block;height:100%;width:0;background:var(--accent)}
+#xMsg{color:var(--danger,#b42318);font-size:20px}
+.key.x-picked{outline:4px solid var(--accent);outline-offset:-4px}
 .exp-strip label{display:flex;align-items:center;gap:7px;margin:0}
 .exp-strip input[type=number],.exp-strip input[type=text]{width:84px;padding:6px 10px}
 .habitual-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -1216,7 +1221,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.29.4</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.29.5</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1383,6 +1388,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
             </span>
           </div>
           <p class="kb-guide" id="kbGuide" role="status" aria-live="polite"></p>
+          <div class="x-bar" id="xBar" hidden><button class="btn primary" id="xStart" type="button">대화 시작</button><button class="btn sm" id="xStop" type="button" hidden>중지</button><span id="xInfo"></span><span class="x-prog"><i id="xProg"></i></span><strong id="xMsg" role="status" aria-live="assertive"></strong></div>
           <div class="keyboard kb" id="keyboard" role="group" aria-labelledby="keyboardTitle"></div>
         </section>
       </div>
@@ -1399,6 +1405,22 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
           <label>참가자 <input type="text" id="expSubject" value="S01" maxlength="20"></label>
         </div>
         <p class="unit-hint" style="margin-top:12px">실험 모드를 켜면 키를 누른 뒤 자극(점멸) 창이 유지되고 설정한 정확도로 오판독이 주입됩니다(MindChat SSVEP 90% 기준). <strong>동적 정지</strong>를 켜면 요즘 SSVEP 스펠러처럼 판독 확신도가 문턱을 넘는 순간 자극을 끊습니다 — 쉬운 시행은 짧게, 어려운 시행만 길게 봅니다(Stawicki 외, PLOS ONE 2019). 짧게 끊은 만큼 판독 정확도는 낮아지도록 모형화했습니다. 모든 시행의 구간별 시간·자극 길이·오판독 여부·바로 지운 선택(오선택)이 CSV에 기록됩니다. <strong>대화 기록 JSON</strong>은 지금 대화를 후보 품질 측정용(<code>tools/bench_dialog.cjs</code>, <code>DIALOGS=</code>)으로 내려받습니다 — 이름·연락처 같은 개인정보가 들어 있을 수 있으니 동의받은 기록만 모으세요. 서버로는 보내지 않습니다.</p>
+        <h3 class="exp-sub">실험 세팅 · 자극 루프 (사람 실험 A·B)</h3>
+        <div class="exp-strip">
+          <label><input type="checkbox" id="xOn"> 실험 세팅 사용</label>
+          <label>실험 <select id="xKind"><option value="A">A · copy-spelling</option><option value="B">B · improvised-spelling</option></select></label>
+          <label>선택 시간 <input type="number" id="xCycle" value="6.5" min="1" max="30" step="0.5"> 초</label>
+          <label>실험 키 <select id="xKey"><option value="1">1 초성(현재 모델)</option><option value="2">2 Auto-toggle</option><option value="3">3 전체 입력(추천 없음)</option></select></label>
+          <label>문장 번호 <input type="number" id="xNo" value="1" min="1" max="999"></label>
+          <label><input type="checkbox" id="xReset" checked> 문장마다 대화 비우기</label>
+          <label><input type="checkbox" id="xNoLearn" checked> 실험 중 학습 끄기</label>
+        </div>
+        <p class="unit-hint" style="margin-top:8px"><strong>대화 시작</strong>을 누르면 선택 시간(예 6.5초)마다 한 번씩, 그 시간 안에 누른 키 하나가 입력됩니다. 시간 안에 누른 키가 없으면 “다시 입력해주세요”가 뜨고 그 회차는 아무것도 입력하지 않은 채 바로 다음 회차로 넘어갑니다. <strong>✓ 확정</strong>으로 문장이 끝나면 멈추고 문장 한 줄(총 시간·총 입력 키 수·글자수·efficiency·직전 상대 대화 유무)이 기록됩니다. 글자수 = 자모 수 + 띄어쓰기(초밥 먹고 싶어요 → 19). 실험 B에서 직전 상대 대화를 넣으려면 대화 시작 전에 왼쪽 ‘상대방이 한 말’에 입력하세요. 기록은 이 기기에만 저장됩니다.</p>
+        <div class="actions" style="margin-top:8px">
+          <button class="btn" id="xXlsx" type="button">실험 결과 Excel</button>
+          <button class="btn danger sm" id="xClear" type="button">실험 결과 비우기</button>
+          <span class="unit-hint" id="xCount"></span>
+        </div>
         <div class="actions" style="margin-top:12px">
           <button class="btn" id="btnExportTrials">시행 기록 CSV 내려받기</button>
           <button class="btn" id="btnExportMetrics">사용 지표 JSON</button>
@@ -1467,7 +1489,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.29.4</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.29.5</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2329,7 +2351,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.29.4",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.29.5",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 /* 거절 안내는 화면 위쪽(#notice)에만 써서, 폰에서 키보드를 보는 중엔 아무 반응이 없어 보였다(? 가 안 눌린다는 제보).
    지금 보이는 화면 아래에 잠깐 띄운다. */
@@ -3050,6 +3072,7 @@ function renderKeyboard(){
   syncCommitKey();
   el("keyboard").onclick=(e)=>{
     const btn=e.target.closest(".key"); if(!btn || btn.disabled) return;
+    if(XL.run){ xPick(btn); return; }   // 실험 루프: 누른 키는 이번 회차가 끝날 때 입력된다
     metrics.actions++;
     // ⇧ 는 입력이 아니라 화면 상태다 — 자극 창을 태우지 않는다.
     if(btn.dataset.t==="shift"){ if(EXP_ON) expWrap(btn,()=>{})(btn,false); toggleShift(); return; }
@@ -3227,6 +3250,7 @@ function finishSentence(){
   if(commitBusy) return;
   if(state.initials){ announce("작성 중인 글자를 후보에서 고른 뒤 문장을 완료해주세요."); return; }
   if(!state.committed.trim()) return;
+  if(XL.run){ XL.done=true; XL.text=state.committed.trim(); }
   sentStatDone();
   rememberUndo(); cancelPending(); endMine();
   state.committed=""; state.lastWord=""; state.lastWord2=""; state.sessionId=null;
@@ -3990,7 +4014,7 @@ function clearRecoveryState(){
 /* ---------------- predict (base + recovery variants) ---------------- */
 /* /predict 요청 바디. predict()와 prefetch()가 반드시 같은 모양을 만들어야
    캐시 키가 맞으므로 한 군데서만 만든다. */
-/* v3.29.4 사용자화 문맥: 회원가입 세부 관계(가족 · 엄마)와 이 계정 대화에서 기억한 이름을 LLM에 함께 보낸다.
+/* v3.29.5 사용자화 문맥: 회원가입 세부 관계(가족 · 엄마)와 이 계정 대화에서 기억한 이름을 LLM에 함께 보낸다.
    실험 모드는 조건을 같게 두려고 보내지 않는다. 이름은 두 번 이상 나온 것·최근 것부터 20개. */
 function personalCtx(){
   if(EXP_ON || !currentPatient) return {};
@@ -4796,6 +4820,115 @@ function dRender(){
   const t=dCompose(dSeq); state.committed=t; state.history=t?[{who:"me",text:t}]:[];
   state.initials=""; renderBuffer(); renderChat();
 }
+/* ==========================================================================
+   v3.29.5 실험 세팅 · 강제 자극 루프 (사람 대상 실험 A·B)
+   대화 시작 → 선택 시간(예 6.5초)마다 한 번, 그 회차 안에 누른 키 하나를 회차 끝에 입력한다.
+   결정 시간도 자극 시간 안에 들어간다(회차 수 × 선택 시간 = 총 시간). 누른 키가 없으면
+   "다시 입력해주세요" — 그 회차는 아무것도 고르지 않고 바로 다음 회차. ✓ 확정으로 문장이 끝나면
+   (finishSentence) 멈추고 문장 한 줄을 기록한다. 기록은 이 기기(localStorage)에만.
+   ========================================================================== */
+const XL={run:false,pend:null,loops:0,empty:0,applied:0,t0:0,tw:0,timer:0,tick:0,done:false,text:"",start:null,log:[],
+  rows:(()=>{ try{ return JSON.parse(localStorage.getItem("bci_xrows_v1")||"[]"); }catch(e){ return []; } })(),
+  loopRows:(()=>{ try{ return JSON.parse(localStorage.getItem("bci_xloops_v1")||"[]"); }catch(e){ return []; } })()};
+const X_KEYS={"1":"1 초성","2":"2 Auto-toggle","3":"3 전체 입력(추천 없음)"};
+let noSuggest=false, noLearn=false;
+{ const cs=candidateSplit, ss=sentenceSlots, sp=schedulePrediction, lf=learnFromCommit, rh=recordHabitual;
+  candidateSplit=(...a)=>noSuggest?{words:[],wordN:0,sentN:0}:cs(...a);
+  sentenceSlots=(...a)=>noSuggest?[]:ss(...a);
+  schedulePrediction=(...a)=>noSuggest?undefined:sp(...a);
+  learnFromCommit=(...a)=>noLearn?undefined:lf(...a);
+  recordHabitual=(...a)=>noLearn?undefined:rh(...a); }
+/* 글자수 = 자모 수 + 띄어쓰기(겹모음·겹받침은 키 하나로 센다). 초밥 먹고 싶어요 → 5+5+7+2 = 19 */
+function xCharCount(text){
+  let n=0;
+  for(const ch of String(text||"").normalize("NFC").trim().replace(/\s+/g," ")){
+    const c=ch.charCodeAt(0)-0xAC00;
+    n += (c>=0&&c<11172) ? ((c%28)?3:2) : 1;
+  }
+  return n;
+}
+function xSave(){ try{ localStorage.setItem("bci_xrows_v1",JSON.stringify(XL.rows)); localStorage.setItem("bci_xloops_v1",JSON.stringify(XL.loopRows.slice(-20000))); }catch(e){} }
+function xCountShow(){ const c=el("xCount"); if(c) c.textContent=`저장된 문장 ${XL.rows.length}개`; }
+function xMode(){
+  const m=el("xKey").value;
+  noSuggest = m==="3";
+  setSpellerType(m==="1"?"cho":"auto");
+  clearCandidates(); renderBuffer(); renderCandidatePanel();
+}
+function xShowBar(){ el("xBar").hidden=!el("xOn").checked; if(el("xOn").checked) xMode(); else { noSuggest=false; noLearn=false; renderCandidatePanel(); } }
+function xPick(btn){
+  document.querySelectorAll("#keyboard .x-picked").forEach(k=>k.classList.remove("x-picked"));
+  XL.pend=btn; btn.classList.add("x-picked"); el("xMsg").textContent="";
+}
+function xStart(){
+  if(XL.run || commitBusy) return;
+  noLearn=el("xNoLearn").checked; xMode();
+  const h=state.history||[], last=h[h.length-1], partner=!!(last && last.who!=="me");
+  XL.start={kind:el("xKind").value, no:Number(el("xNo").value)||0, key:el("xKey").value,
+    cyc:Math.max(1,Math.min(30,Number(el("xCycle").value)||6.5)), partner, partnerText:partner?String(last.text).slice(0,200):"",
+    subject:(el("expSubject").value||"").trim(), at:new Date().toISOString()};
+  Object.assign(XL,{run:true,done:false,text:"",loops:0,empty:0,applied:0,pend:null,log:[],t0:performance.now()});
+  document.body.classList.add("x-run"); el("xStart").hidden=true; el("xStop").hidden=false; el("xMsg").textContent="";
+  xWindow();
+}
+function xWindow(){
+  XL.tw=performance.now(); const ms=XL.start.cyc*1000;
+  clearInterval(XL.tick);
+  const show=()=>{ const t=performance.now()-XL.tw; el("xProg").style.width=Math.min(100,t/ms*100)+"%";
+    el("xInfo").textContent=`${XL.start.kind}-${XL.start.no} · ${XL.loops+1}회차 · ${Math.max(0,(ms-t)/1000).toFixed(1)}초`; };
+  show(); XL.tick=setInterval(show,100);
+  clearTimeout(XL.timer); XL.timer=setTimeout(xEnd, ms);
+}
+function xEnd(){
+  if(!XL.run) return;
+  XL.loops++;
+  const b=XL.pend; XL.pend=null;
+  document.querySelectorAll("#keyboard .x-picked").forEach(k=>k.classList.remove("x-picked"));
+  const rec={문장:`${XL.start.kind}-${XL.start.no}`, 참가자:XL.start.subject, 회차:XL.loops, 경과_초:+((performance.now()-XL.t0)/1000).toFixed(2)};
+  if(b && b.isConnected && !b.disabled){
+    XL.applied++; rec.선택=b.getAttribute("aria-label")||b.textContent.trim()||b.dataset.v||""; rec.결과="입력"; el("xMsg").textContent="";
+    loop.decisionMs=0; loop.stimMs=XL.start.cyc*1000; loop.decodeMs=0; loop.misdecode=0;
+    if(b.dataset.t==="shift") toggleShift(); else handleKey(b.dataset.t, b.dataset.v);
+  } else { XL.empty++; rec.선택=""; rec.결과="빈 회차(다시 입력)"; el("xMsg").textContent="다시 입력해주세요"; }
+  XL.log.push(rec);
+  if(XL.done) return xFinish("완료");
+  if(XL.loops>=400) return xFinish("중지(400회 초과)");
+  xWindow();
+}
+function xFinish(status){
+  clearTimeout(XL.timer); clearInterval(XL.tick);
+  const s=XL.start, text=XL.text||state.committed.trim(), n=xCharCount(text), sec=(performance.now()-XL.t0)/1000;
+  XL.rows.push({참가자:s.subject, 실험:s.kind, 문장번호:s.no, 실험키:X_KEYS[s.key], 상태:status,
+    직전_상대_대화:s.partner?"있음":"없음", 직전_상대_대화_내용:s.partnerText, 완성_문장:text,
+    글자수:n, 총_입력_키_수:XL.loops, 유효_입력_수:XL.applied, 빈_회차_수:XL.empty, 선택_시간_초:s.cyc,
+    총_시간_초:+sec.toFixed(2), efficiency:XL.loops?+(n/XL.loops).toFixed(3):null, 시작:s.at, 끝:new Date().toISOString()});
+  XL.loopRows.push(...XL.log); xSave(); xCountShow();
+  XL.run=false; document.body.classList.remove("x-run"); el("xStart").hidden=false; el("xStop").hidden=true; el("xProg").style.width="0";
+  el("xInfo").textContent=`${status}: ${s.kind}-${s.no} · ${XL.loops}회 · ${sec.toFixed(1)}초 · efficiency ${XL.loops?(n/XL.loops).toFixed(2):"–"}`;
+  el("xMsg").textContent="";
+  if(status==="완료"){
+    el("xNo").value=String(s.no+1);
+    if(el("xReset").checked){ state.history=[]; state.committed=""; state.lastWord=""; state.lastWord2=""; undoStack=[]; markContextDirty(); clearCandidates(); renderBuffer(); renderChat(); saveDraft(); }
+  }
+}
+function xDownload(){
+  if(!XL.rows.length){ announce("저장된 실험 결과가 없습니다."); return; }
+  const f=document.createElement("form"); f.method="POST"; f.action="/experiment/bench/table/experiment_results.xlsx"; f.hidden=true;
+  const i=document.createElement("input"); i.name="data";
+  i.value=JSON.stringify({sheets:[{name:"문장별",rows:XL.rows},{name:"회차 기록",rows:XL.loopRows}]});
+  f.appendChild(i); document.body.appendChild(f); f.submit(); f.remove();
+}
+el("xOn").addEventListener("change",xShowBar);
+el("xKey").addEventListener("change",()=>{ if(el("xOn").checked && !XL.run) xMode(); });
+el("xStart").onclick=xStart;
+el("xStop").onclick=()=>{ if(XL.run) xFinish("중지"); };
+el("xXlsx").onclick=xDownload;
+el("xClear").onclick=()=>{ if(!confirm("이 기기에 저장된 실험 결과(문장별·회차 기록)를 지웁니다. 계속할까요?")) return; XL.rows=[]; XL.loopRows=[]; xSave(); xCountShow(); };
+// 루프 중에는 자판(과 루프 막대) 밖의 클릭·키보드 입력을 막는다 — 회차 밖 입력이 섞이지 않게. Esc = 중지
+document.addEventListener("click",e=>{ if(XL.run && !e.target.closest("#keyboard,#xBar")){ e.preventDefault(); e.stopPropagation(); } },true);
+window.addEventListener("keydown",e=>{ if(!XL.run) return; if(e.key==="Escape") xFinish("중지"); e.preventDefault(); e.stopImmediatePropagation(); },true);
+xCountShow();
+
 const EXP_ON=new URLSearchParams(location.search).get("exp")==="1";
 function benchSnap(){
   const now=performance.now();
