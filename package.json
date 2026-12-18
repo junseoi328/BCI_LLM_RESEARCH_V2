@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.7.0",
   "scripts": {
-    "test": "node --test tests/speller_ui.test.cjs tests/research_speller.test.cjs tests/experiment_center_ui.test.cjs tests/experiment_core.test.cjs tests/study_a_agent.test.cjs tests/study_a_predict_body.test.cjs"
+    "test": "node --test tests/speller_ui.test.cjs tests/research_speller.test.cjs tests/experiment_center_ui.test.cjs tests/experiment_core.test.cjs tests/study_a_agent.test.cjs tests/study_a_predict_body.test.cjs tests/study_b.test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

@@ -1138,6 +1138,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <nav class="top-tools" aria-label="화면 도구">
     <a class="btn tool-btn" href="/speller/experiment" style="text-decoration:none">실험·결과</a>
     <a class="btn tool-btn" href="/experiment/bench/study-a" target="_blank" rel="noopener" style="text-decoration:none">자동 실험 A</a>
+    <a class="btn tool-btn" href="/experiment/bench/study-b" target="_blank" rel="noopener" style="text-decoration:none">자동 실험 B</a>
     <a class="btn tool-btn" id="humanTrialLink" href="/speller?trial=1" style="text-decoration:none">참가자 실험</a>
     <button class="btn tool-btn" id="btnLargeText" aria-pressed="false" hidden>가 큰 글씨</button>
     <button class="btn tool-btn" id="btnGuide" aria-haspopup="dialog" hidden>사용 설명서</button>
@@ -1229,7 +1230,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.30.0</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.30.4</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1499,7 +1500,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.30.0</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.30.4</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -1555,6 +1556,7 @@ if(BENCH){
     if(!llm) return F(url,opt);
     const id=++BENCHAPI.n, t0=performance.timeOrigin+performance.now(); let body={}; try{ body=JSON.parse(opt.body); }catch(e){}
     const msg={id,url:u,input:body.bci_input||"",ini_start:(typeof state!=="undefined"&&state.initials)||"",t_start:t0};
+    if(BENCHAPI.study==="B") Object.assign(msg,{partner_text:body.partner_text||null,recent_context:body.recent_context||body.recent||[],current_sentence:body.current_sentence||"",news_context:body.news||""});
     if(BENCHAPI.n>BENCHAPI.cap){ parent.postMessage({exp:1,kind:"api",data:{...msg,t_end:t0,ok:false,status:0,error:"call_cap",capped:true}},location.origin); throw new Error("call cap reached"); }
     BENCHAPI.inflight++;
     try{
@@ -2377,7 +2379,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.30.0",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.30.4",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 /* 거절 안내는 화면 위쪽(#notice)에만 써서, 폰에서 키보드를 보는 중엔 아무 반응이 없어 보였다(? 가 안 눌린다는 제보).
    지금 보이는 화면 아래에 잠깐 띄운다. */
@@ -3262,7 +3264,7 @@ function fullySpelledWord(){
   if(!state.initials) return null;
   const chars=[...state.initials];
   if(!chars.every((_,i)=>state.spelled[i])) return null;
-  return chars.map((_,i)=>((HUMAN_TRIAL||(EXP_ON&&EXP.cfg?.study==="A"))&&i>0&&state.breaks.includes(i)?" ":"")+state.spelled[i]).join("");
+  return chars.map((_,i)=>((HUMAN_TRIAL||(EXP_ON&&["A","B"].includes(EXP.cfg?.study)))&&i>0&&state.breaks.includes(i)?" ":"")+state.spelled[i]).join("");
 }
 function pressSpace(){
   // 모든 글자가 완성돼 있으면 LLM을 거치지 않고 바로 확정한다 (0ms 경로).
@@ -3302,7 +3304,7 @@ function editCommitted(text){
 function pressCommitKey(){
   if(!state.initials){ finishSentence(); return; }
   // Auto-toggle: 글자를 다 지었으면 ✓ 는 지은 그대로(후보 1번이 아니라)
-  if(isAuto() || HUMAN_TRIAL || (EXP_ON&&EXP.cfg?.study==="A")){ const w=fullySpelledWord(); if(w){ commitText(w,{key:"commit",type:"fn",picked:"spelled"}); return; } }
+  if(isAuto() || HUMAN_TRIAL || (EXP_ON&&["A","B"].includes(EXP.cfg?.study))){ const w=fullySpelledWord(); if(w){ commitText(w,{key:"commit",type:"fn",picked:"spelled"}); return; } }
   const first=slots[0];
   if(first){ chooseSlot(0); return; }
   const word=fullySpelledWord();
@@ -3318,7 +3320,7 @@ function chooseSlot(k){
               keepIni: sl.partial ? state.initials.slice(sl.partial) : ""};
   if(sl.kind==="word") commitText(sl.text, meta);
   // 문장 후보는 한 번에 끝난다 — 고르면 대화 창으로 들어가고 다음 문장을 친다(엔터 불필요)
-  else commitValue(sl.text, sl.candidate_id, meta).then(()=>{ if(!HUMAN_TRIAL && !(EXP_ON&&EXP.cfg?.study==="A") && !state.initials && state.committed.trim()) finishSentence(); });
+  else commitValue(sl.text, sl.candidate_id, meta).then(()=>{ if(!HUMAN_TRIAL && !(EXP_ON&&["A","B"].includes(EXP.cfg?.study)) && !state.initials && state.committed.trim()) finishSentence(); });
 }
 
 /* 띄어쓰기 경계. state.breaks = 초성 몇 번째 앞에 띄어쓰기를 쳤는지(1..길이). 초성 문자열은
@@ -5038,6 +5040,8 @@ function benchSnap(){
   const now=performance.now();
   return {scr:kbScreen,type:spellerType,out:expOutput(),committed:state.committed,ini:state.initials,spelled:{...state.spelled},breaks:[...(state.breaks||[])],shift:shiftOn,
     jamoTarget:state.jamoTarget,vowelOnly:{...state.vowelOnly},dictReady:!!DICT,busy:commitBusy,slots:slots.map(x=>({text:x.text,kind:x.kind,partial:x.partial||0,src:x.kind==="word"?"dict":x.local?"local":"llm"})),keys:[...document.querySelectorAll("#keyboard .key")].filter(k=>!k.disabled).map(k=>(k.dataset.t||"")+":"+(k.dataset.v||"")),
+    contextEntryUI:EXP.cfg?.study==="B"?EXP.contextEntryUI:undefined,
+    context:EXP.cfg?.study==="B"?state.history.slice(0,EXP.ctxN).map(h=>({who:h.who,text:h.text})):undefined,
     ai:{inflight:BENCHAPI.inflight,debounce:EXP.deb&&!!state.initials&&now-EXP.debAt<700,err:!!llmError,n:BENCHAPI.n}};
 }
 const EXP={cfg:null,seq:0,lat:null,errModel:"neighbour",ctxN:0,ack:null,deb:false,debAt:0};
@@ -5068,11 +5072,17 @@ if(EXP_ON){
   window.addEventListener("message",e=>{
     if(e.origin!==location.origin || !e.data || e.data.exp!==1) return;
     const m=e.data;
+    if(BENCH&&(m.type==="prepare-dict"||m.type==="dict-status")&&!EXP.cfg){
+      // Study B waits before adding partner context or issuing any LLM request.
+      if(m.type==="prepare-dict") loadDict();
+      parent.postMessage({exp:1,kind:"snap",data:{id:m.id,snap:{dictReady:!!DICT,loading:!!dictLoading&&!DICT}}},location.origin);
+      return;
+    }
     if(m.type==="start"){
       const c=m.cfg; EXP.cfg=c; EXP.seq=0; EXP.errModel=c.errModel||"neighbour"; lastPredKey="";
       rnd=mulberry32(hash32(c.seed+"|"+c.trial_id));
       document.body.classList.remove("exp-A","exp-B","exp-C","exp-D","exp-I","exp-lim"); document.body.classList.add("exp-"+c.cond); if(c.cond!=="C"&&c.cond!=="T") document.body.classList.add("exp-lim");
-      el("expOn").checked=c.study!=="A"; el("expStim").value=c.selectionMs; el("expAcc").value=Math.round(c.accuracy*100); el("expStop").checked=false; el("expReal").checked=false;
+      el("expOn").checked=!["A","B"].includes(c.study); el("expStim").value=c.selectionMs; el("expAcc").value=Math.round(c.accuracy*100); el("expStop").checked=false; el("expReal").checked=false;
       el("expSubject").value=c.participant_id;
       recordHabitual=()=>{};
       if(c.cond!=="C"&&c.cond!=="I"&&c.cond!=="T"){ localWords=()=>[]; localPhrases=()=>[]; }
@@ -5093,7 +5103,7 @@ if(EXP_ON){
       if(c.cond==="I"){ const hk=handleKey; handleKey=(t,v)=>{ if(v==="none"||v==="swap") return; return hk(t,v); }; }   // Initial = 초성열 + 추천 전체, 단 ‘없음’(Auto-toggle 보완) 없음
       if(c.bench){
         cacheGet=()=>null; cachePut=()=>{}; schedulePrefetch=()=>{}; learnFromCommit=()=>{}; learnNames=()=>{}; saveLearn=()=>{};   // 캐시·프리페치·개인화 끔
-        BENCHAPI.cap=c.cap??Infinity; BENCHAPI.n=0;
+        BENCHAPI.cap=c.cap??Infinity; BENCHAPI.n=0; BENCHAPI.study=c.study;
         if(c.cond==="I"||c.cond==="C"||c.cond==="T"){ const _sp=schedulePrediction; schedulePrediction=function(){ _sp(); EXP.deb=!!(el("autoPredict").checked&&state.initials); EXP.debAt=performance.now(); }; }
         const _pr=predict; predict=function(...a){ EXP.deb=false; return _pr.apply(this,a); };
       }
@@ -5103,12 +5113,24 @@ if(EXP_ON){
         sentenceSlots=n=>(state.latest||[]).filter(x=>x.text && !/[ㄱ-ㅎㅏ-ㅣ]/.test(x.text)).slice(0,n).map(x=>({kind:"sent",text:x.text,candidate_id:x.candidate_id}));
         const hk=handleKey; handleKey=(t,v)=>{ if(v==="none"||v==="swap") return; return hk(t,v); };
       }
-      if(c.study==="A"){ noSuggest=c.cond==="A"; noLearn=true; el("autoPredict").checked=!noSuggest; }
+      if(["A","B"].includes(c.study)){ noSuggest=c.cond==="A"; noLearn=true; el("autoPredict").checked=!noSuggest; }
       setSpellerType(c.cond==="A"||c.cond==="T"?"auto":"cho"); if(c.cond==="D") kbLayout="k40"; applyKbLayout();
       state.partner=c.partner||"family"; state.situation=c.situation||"general";
       showView("speller"); startSession(); kbScreen="cons"; renderKeyboard(); renderBuffer();
       if(c.bench){ const x=c.ctx||{}; state.partner=x.partner||c.partner||"family"; state.situation=x.situation||"general";
-        state.history=(x.conversation||[]).map(t=>({who:t.who==="me"?"me":"partner",text:t.text})); EXP.ctxN=state.history.length; renderChat(); }
+        if(c.study==="B"){
+          state.history=[]; EXP.ctxN=0; EXP.contextEntryUI=false; el("context").value=""; replyWords=[]; markContextDirty(); renderChat(); renderCandidatePanel();
+          const turns=x.conversation||[];
+          if(turns.length===1&&turns[0].who==="partner"&&!noSuggest){
+            // Use the real partner text field and the ordinary Add button handler.
+            el("partnerText").value=turns[0].text;
+            el("btnPartnerSend").click();
+            EXP.contextEntryUI=state.history.length===1&&state.history[0].who==="partner"&&state.history[0].text===turns[0].text&&!el("partnerText").value;
+          }
+          EXP.ctxN=state.history.length;
+        }else{
+          state.history=(x.conversation||[]).map(t=>({who:t.who==="me"?"me":"partner",text:t.text})); EXP.ctxN=state.history.length; renderChat();
+        } }
       parent.postMessage({exp:1,kind:"ready",data:{}},location.origin);
     } else if(m.type==="snap"){ parent.postMessage({exp:1,kind:"snap",data:{id:m.id,snap:benchSnap()}},location.origin);
     } else if(m.type==="act"){   // 자동 실행: 실제 키 버튼을 눌러 사용자와 같은 dispatcher(ssvepGate→handleKey)를 지난다

@@ -44,3 +44,15 @@
 - 순서: `get_metadata 0:1`로 바뀐 프레임 찾기 → 그 프레임만 `get_design_context`(스크린샷 포함) → 값은 "Figma 디자인" CSS 블록, 배치·기능 변화는 해당 DOM/JS 최소 수정 → 데스크톱·모바일 스크린샷 비교 → 배포. 40키·48px·SSVEP 원칙과 부딪히면 먼저 묻는다.
 - 기준 화면은 TV 1920×1044(피그마 Main 크기): 스크롤 없이 연구용 안내 푸터까지 한 화면(`@media(min-width:1800px) and (min-height:1000px)` 블록). 바꾼 뒤 `scrollHeight==1044` 확인.
 - 레이어 이름 → 코드: Conversation toolbar=`.topline` · Conversation=`.card.chat`(My/Partner bubble=`.chat-turn.me/.partner .tx`) · Sentence composer=`.card.mine`·`.buffer` · Word candidates=`#candWords`(Candidate=`.cand.word`) · Korean input keyboard=`#keyboard`(줄=`.kb-row`, Keyboard key=`.kb .key.cho/.jung/.fn/.cand`, 아래 줄 Action=`.key.pill`, Korean vowel input keyboard=`.kb.vowel`) · loadin screen=`#splash`(1.1초 뒤 로고가 `.brand-logo` 자리로 날아감, Web Animations라 동작 줄이기에서도 보임, 탭당 1회).
+
+## v3.30.1 B 전용 분리 실행
+A 실행 중 원본 프로젝트 변경 금지. v3.30.0 복사본에만 B ZIP 적용, 포트 8001. 합성 응답 실험을 사람 실험과 구별. 설치·검증·한계: STUDY_B_AUTOMATION_KO.md.
+
+## v3.30.2 B 2×2 설계
+B는 동일 초성 키보드의 4조건(질문 포함/제외 × 전체 초성/실시간), 질문 입력은 실제 추가 버튼 경로, 별도 DB v2. A 원본에 적용 금지.
+
+## v3.30.3 B 문맥 통제
+B에서만 뉴스/수동 상황 메모 제외, API 검증 강화, DB v3. 기존 A 불변, B 별도 파일럿 재실행.
+
+## v3.30.4 B 뉴스 복원·사전 준비
+기존 뉴스 기능 복원, B 사전 준비는 모델 호출 전 최대 3회, 시도 원자료 저장, 별도 DB v4. A 원본에 적용하지 말 것.

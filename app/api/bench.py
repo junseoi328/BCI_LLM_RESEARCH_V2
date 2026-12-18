@@ -17,7 +17,7 @@ from app.experiment_core import ID_RE, store
 router = APIRouter(prefix="/experiment/bench", tags=["experiment-bench"])
 STATIC = Path(__file__).resolve().parents[1] / "static"
 NOCACHE = {"Cache-Control": "no-cache"}
-FILES = {"benchmark_logger.js", "bench_agent.js", "bench_sentences.json", "study_a_agent.js", "study_a_sentences.json"}
+FILES = {"benchmark_logger.js", "bench_agent.js", "bench_sentences.json", "study_a_agent.js", "study_a_sentences.json", "study_b_items.json"}
 
 
 class TrialIn(BaseModel):
@@ -47,6 +47,11 @@ def page():
 @router.get("/study-a")
 def study_a():
     return FileResponse(STATIC / "study_a.html", headers=NOCACHE)
+
+
+@router.get("/study-b")
+def study_b():
+    return FileResponse(STATIC / "study_b.html", headers=NOCACHE)
 
 
 @router.get("/file/{name}")

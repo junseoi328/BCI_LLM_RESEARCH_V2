@@ -1,0 +1,1802 @@
+[
+  {
+    "id": "P01-Q01",
+    "participant": "P01",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "김치찌개 먹고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q01",
+    "participant": "P02",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "따뜻한 죽 먹고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q01",
+    "participant": "P03",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "오늘은 삼겹살이 당겨요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q01",
+    "participant": "P04",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "된장찌개 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q01",
+    "participant": "P05",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "가족이랑 치킨 먹고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q01",
+    "participant": "P06",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "소화가 잘 되는 음식이 좋아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q01",
+    "participant": "P07",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "입맛이 없어서 조금만 먹을래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q01",
+    "participant": "P08",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "비빔밥 먹고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q01",
+    "participant": "P09",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "따뜻한 국수가 먹고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q01",
+    "participant": "P10",
+    "question_id": 1,
+    "group": "식사",
+    "question": "오늘 저녁으로 뭐 먹고 싶어?",
+    "target": "오늘은 생선구이 먹을래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q02",
+    "participant": "P01",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "미지근한 물 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q02",
+    "participant": "P02",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "따뜻한 보리차 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q02",
+    "participant": "P03",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "시원한 사과 주스 마실래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q02",
+    "participant": "P04",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "우유를 조금 마시고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q02",
+    "participant": "P05",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "식혜가 먹고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q02",
+    "participant": "P06",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "카페인 없는 차 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q02",
+    "participant": "P07",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "목이 말라서 물이 필요해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q02",
+    "participant": "P08",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "따뜻한 유자차 한 잔 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q02",
+    "participant": "P09",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "조금 있다가 마실래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q02",
+    "participant": "P10",
+    "question_id": 2,
+    "group": "음료",
+    "question": "뭐 마시고 싶어?",
+    "target": "얼음 없는 물 부탁해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q03",
+    "participant": "P01",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "왼쪽 무릎이 많이 아파요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q03",
+    "participant": "P02",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "등 가운데가 뻐근해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q03",
+    "participant": "P03",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "허리 아래쪽이 불편해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q03",
+    "participant": "P04",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "오른손 손목이 시큰거려요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q03",
+    "participant": "P05",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "목 뒤가 너무 뻣뻣해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q03",
+    "participant": "P06",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "오른쪽 어깨가 쑤셔요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q03",
+    "participant": "P07",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "발목이 욱신거려요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q03",
+    "participant": "P08",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "오늘은 머리가 가장 아파요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q03",
+    "participant": "P09",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "배가 자꾸 아파요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q03",
+    "participant": "P10",
+    "question_id": 3,
+    "group": "통증",
+    "question": "지금 어디가 제일 아파?",
+    "target": "지금은 통증이 없어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q04",
+    "participant": "P01",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "방이 너무 추워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q04",
+    "participant": "P02",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "조금 더 시원했으면 좋겠어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q04",
+    "participant": "P03",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "지금 온도가 딱 좋아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q04",
+    "participant": "P04",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "바람이 직접 와서 추워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q04",
+    "participant": "P05",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "난방을 조금 낮춰 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q04",
+    "participant": "P06",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "창문을 잠깐 열어 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q04",
+    "participant": "P07",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "발이 차가워서 담요가 필요해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q04",
+    "participant": "P08",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "방이 후끈해서 답답해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q04",
+    "participant": "P09",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "온도를 조금만 높여 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q04",
+    "participant": "P10",
+    "question_id": 4,
+    "group": "온도",
+    "question": "방 안 온도는 어때?",
+    "target": "지금 그대로 두면 좋겠어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q05",
+    "participant": "P01",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "등에 베개를 하나 받쳐 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q05",
+    "participant": "P02",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "오른쪽으로 돌아누울래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q05",
+    "participant": "P03",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "상체를 조금 올려 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q05",
+    "participant": "P04",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "지금 자세가 편안해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q05",
+    "participant": "P05",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "다리를 조금 펴고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q05",
+    "participant": "P06",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "목 밑에 수건을 넣어 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q05",
+    "participant": "P07",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "몸을 조금 위로 옮겨 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q05",
+    "participant": "P08",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "왼쪽 팔을 편하게 놓아 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q05",
+    "participant": "P09",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "잠깐 앉아 있고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q05",
+    "participant": "P10",
+    "question_id": 5,
+    "group": "자세",
+    "question": "지금 누워 있는 자세는 어때?",
+    "target": "허리 쪽을 다시 받쳐 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q06",
+    "participant": "P01",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "밤에 자주 깼어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q06",
+    "participant": "P02",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "어젯밤은 푹 잤어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q06",
+    "participant": "P03",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "잠들기까지 오래 걸렸어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q06",
+    "participant": "P04",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "꿈을 많이 꿨어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q06",
+    "participant": "P05",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "새벽부터 잠이 안 왔어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q06",
+    "participant": "P06",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "중간에 한 번 깼어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q06",
+    "participant": "P07",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "생각보다 잘 잤어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q06",
+    "participant": "P08",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "아침까지 계속 뒤척였어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q06",
+    "participant": "P09",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "잠이 부족해서 피곤해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q06",
+    "participant": "P10",
+    "question_id": 6,
+    "group": "수면",
+    "question": "어젯밤에 잘 잤어?",
+    "target": "어제보다 편하게 잤어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q07",
+    "participant": "P01",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "오늘은 마음이 편해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q07",
+    "participant": "P02",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "조금 답답하고 우울해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q07",
+    "participant": "P03",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "가족이 와서 기뻐요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q07",
+    "participant": "P04",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "그냥 평소와 비슷해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q07",
+    "participant": "P05",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "괜히 마음이 불안해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q07",
+    "participant": "P06",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "오늘은 많이 피곤해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q07",
+    "participant": "P07",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "날씨가 좋아서 기분이 좋아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q07",
+    "participant": "P08",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "혼자 있으니 외로워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q07",
+    "participant": "P09",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "좋은 소식을 들어서 신나요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q07",
+    "participant": "P10",
+    "question_id": 7,
+    "group": "감정",
+    "question": "오늘 기분은 어때?",
+    "target": "조금 짜증이 나요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q08",
+    "participant": "P01",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "엄마랑 이야기하고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q08",
+    "participant": "P02",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "딸에게 전화해 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q08",
+    "participant": "P03",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "오랜 친구가 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q08",
+    "participant": "P04",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "아버지 목소리가 듣고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q08",
+    "participant": "P05",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "형에게 안부를 묻고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q08",
+    "participant": "P06",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "손주랑 영상 통화하고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q08",
+    "participant": "P07",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "담당 선생님께 물어보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q08",
+    "participant": "P08",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "언니와 이야기할래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q08",
+    "participant": "P09",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "배우자랑 잠깐 통화하고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q08",
+    "participant": "P10",
+    "question_id": 8,
+    "group": "가족",
+    "question": "지금 누구랑 이야기하고 싶어?",
+    "target": "지금은 혼자 쉬고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q09",
+    "participant": "P01",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "책을 조금 읽고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q09",
+    "participant": "P02",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "잔잔한 음악을 틀어 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q09",
+    "participant": "P03",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "사진을 같이 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q09",
+    "participant": "P04",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "잠깐 낮잠을 자고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q09",
+    "participant": "P05",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "라디오를 듣고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q09",
+    "participant": "P06",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "가족 사진을 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q09",
+    "participant": "P07",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "재미있는 이야기를 듣고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q09",
+    "participant": "P08",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "퍼즐을 맞춰 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q09",
+    "participant": "P09",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "창밖을 바라보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q09",
+    "participant": "P10",
+    "question_id": 9,
+    "group": "여가",
+    "question": "지금 뭐 하고 싶어?",
+    "target": "좋아하는 영화를 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q10",
+    "participant": "P01",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "예능 방송 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q10",
+    "participant": "P02",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "지난번 보던 드라마를 틀어 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q10",
+    "participant": "P03",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "야구 중계를 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q10",
+    "participant": "P04",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "동물 다큐멘터리 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q10",
+    "participant": "P05",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "아침 뉴스를 다시 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q10",
+    "participant": "P06",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "영화 채널로 바꿔 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q10",
+    "participant": "P07",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "음악 프로그램이 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q10",
+    "participant": "P08",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "여행 프로그램을 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q10",
+    "participant": "P09",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "축구 경기 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q10",
+    "participant": "P10",
+    "question_id": 10,
+    "group": "TV 시청",
+    "question": "무슨 프로그램 보고 싶어?",
+    "target": "오늘은 티비를 끌래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q11",
+    "participant": "P01",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "근처 공원에 가고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q11",
+    "participant": "P02",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "병원 정원으로 나가고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q11",
+    "participant": "P03",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "집에 잠깐 다녀오고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q11",
+    "participant": "P04",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "바다가 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q11",
+    "participant": "P05",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "카페에서 차를 마시고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q11",
+    "participant": "P06",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "가족이 있는 곳에 갈래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q11",
+    "participant": "P07",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "꽃이 핀 곳으로 가고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q11",
+    "participant": "P08",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "조용한 도서관에 가고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q11",
+    "participant": "P09",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "햇빛이 드는 벤치에 앉고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q11",
+    "participant": "P10",
+    "question_id": 11,
+    "group": "외출",
+    "question": "오늘 어디 가고 싶어?",
+    "target": "오늘은 방에 있겠어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q12",
+    "participant": "P01",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "양치부터 도와주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q12",
+    "participant": "P02",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "머리를 감고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q12",
+    "participant": "P03",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "손을 씻고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q12",
+    "participant": "P04",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "얼굴을 닦아 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q12",
+    "participant": "P05",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "지금은 조금 쉬고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q12",
+    "participant": "P06",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "수건으로 목을 닦아 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q12",
+    "participant": "P07",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "샤워를 하고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q12",
+    "participant": "P08",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "따뜻한 물로 발을 씻고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q12",
+    "participant": "P09",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "입을 헹구고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q12",
+    "participant": "P10",
+    "question_id": 12,
+    "group": "위생",
+    "question": "씻는 걸 도와줄까?",
+    "target": "옷부터 갈아입고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q13",
+    "participant": "P01",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "어제보다 조금 수월했어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q13",
+    "participant": "P02",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "팔 운동이 힘들었어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q13",
+    "participant": "P03",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "다리 운동이 재미있었어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q13",
+    "participant": "P04",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "많이 지쳐서 쉬고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q13",
+    "participant": "P05",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "선생님 덕분에 잘했어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q13",
+    "participant": "P06",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "균형 잡기가 어려웠어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q13",
+    "participant": "P07",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "오늘은 조금 나아진 것 같아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q13",
+    "participant": "P08",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "몸이 뻣뻣해서 힘들었어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q13",
+    "participant": "P09",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "운동을 좀 더 하고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q13",
+    "participant": "P10",
+    "question_id": 13,
+    "group": "치료",
+    "question": "재활 치료는 어땠어?",
+    "target": "생각보다 편안하게 끝났어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q14",
+    "participant": "P01",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "지금은 별다른 불편함이 없어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q14",
+    "participant": "P02",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "약을 먹고 조금 졸려요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q14",
+    "participant": "P03",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "입이 많이 말라요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q14",
+    "participant": "P04",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "배가 조금 더부룩해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q14",
+    "participant": "P05",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "몸이 한결 편해졌어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q14",
+    "participant": "P06",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "머리가 살짝 어지러워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q14",
+    "participant": "P07",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "속이 조금 쓰려요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q14",
+    "participant": "P08",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "통증이 덜한 것 같아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q14",
+    "participant": "P09",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "그냥 평소와 같아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q14",
+    "participant": "P10",
+    "question_id": 14,
+    "group": "약물 복용",
+    "question": "약 먹고 나서 몸은 어때?",
+    "target": "몸이 조금 무거워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q15",
+    "participant": "P01",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "오전에 재활 치료가 있어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q15",
+    "participant": "P02",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "점심에 가족이 온대요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q15",
+    "participant": "P03",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "내일은 쉬는 날이에요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q15",
+    "participant": "P04",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "오후에 진료 예약이 있어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q15",
+    "participant": "P05",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "친구가 병문안을 올 거예요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q15",
+    "participant": "P06",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "아침에 검사받으러 가요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q15",
+    "participant": "P07",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "저녁에 전화 약속이 있어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q15",
+    "participant": "P08",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "아직 일정이 정해지지 않았어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q15",
+    "participant": "P09",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "모레 갈 병원 준비할 거예요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q15",
+    "participant": "P10",
+    "question_id": 15,
+    "group": "일정",
+    "question": "내일 무슨 일정이 있어?",
+    "target": "오후에 산책할 예정이에요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q16",
+    "participant": "P01",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "회색 잠옷을 입을래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q16",
+    "participant": "P02",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "편한 면 티셔츠 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q16",
+    "participant": "P03",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "흰색 셔츠 입고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q16",
+    "participant": "P04",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "따뜻한 카디건을 입을래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q16",
+    "participant": "P05",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "긴팔 옷으로 갈아입을래요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q16",
+    "participant": "P06",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "가벼운 운동복을 입고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q16",
+    "participant": "P07",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "바지가 조금 넉넉하면 좋겠어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q16",
+    "participant": "P08",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "분홍색 옷을 꺼내 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q16",
+    "participant": "P09",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "오늘은 파란 잠옷이 좋아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q16",
+    "participant": "P10",
+    "question_id": 16,
+    "group": "의복",
+    "question": "오늘 어떤 옷 입을래?",
+    "target": "부드러운 옷으로 입혀 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q17",
+    "participant": "P01",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "침대 옆 조명이 너무 밝아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q17",
+    "participant": "P02",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "커튼을 조금 열어 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q17",
+    "participant": "P03",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "시계 소리가 너무 커요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q17",
+    "participant": "P04",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "이불이 조금 무거워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q17",
+    "participant": "P05",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "휴대폰을 가까이 놓아 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q17",
+    "participant": "P06",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "창문에서 바람이 들어와요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q17",
+    "participant": "P07",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "의자가 통로를 막고 있어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q17",
+    "participant": "P08",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "방 안에 냄새가 나요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q17",
+    "participant": "P09",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "지금은 아무 불편함이 없어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q17",
+    "participant": "P10",
+    "question_id": 17,
+    "group": "환경",
+    "question": "방에서 불편한 게 있어?",
+    "target": "물컵이 손에 닿지 않아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q18",
+    "participant": "P01",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "가족과 갔던 부산 여행이요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q18",
+    "participant": "P02",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "친구랑 다녀온 제주도요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q18",
+    "participant": "P03",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "강릉에서 바다를 봤던 기억이요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q18",
+    "participant": "P04",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "어릴 때 갔던 설악산이요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q18",
+    "participant": "P05",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "부모님과 간 경주가 생각나요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q18",
+    "participant": "P06",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "신혼여행으로 갔던 여수요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q18",
+    "participant": "P07",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "친구와 걸었던 남해가 좋아요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q18",
+    "participant": "P08",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "한강에서 쉬었던 날이요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q18",
+    "participant": "P09",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "아이들과 캠핑 갔던 때요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q18",
+    "participant": "P10",
+    "question_id": 18,
+    "group": "추억",
+    "question": "가장 기억에 남는 여행은 어디야?",
+    "target": "혼자 기차 타고 갔던 전주요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q19",
+    "participant": "P01",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "건강하게 잘 지내라고 전해 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q19",
+    "participant": "P02",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "얼굴이 보고 싶다고 말해 줘요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q19",
+    "participant": "P03",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "지난번 선물 고맙다고 전해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q19",
+    "participant": "P04",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "주말에 전화하라고 해 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q19",
+    "participant": "P05",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "걱정하지 않아도 된다고 해 줘요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q19",
+    "participant": "P06",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "다음에 같이 밥 먹자고 말해 줘요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q19",
+    "participant": "P07",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "생일 축하한다고 전해 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q19",
+    "participant": "P08",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "언제든 놀러 오라고 해 주세요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q19",
+    "participant": "P09",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "오랜만에 만나고 싶다고 전해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q19",
+    "participant": "P10",
+    "question_id": 19,
+    "group": "사회적 관계",
+    "question": "친구에게 무슨 말을 전해 줄까?",
+    "target": "항상 응원한다고 말해 줘요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P01-Q20",
+    "participant": "P01",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "매일 와 줘서 고마워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P02-Q20",
+    "participant": "P02",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "옆에 있어 주니 안심돼요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P03-Q20",
+    "participant": "P03",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "많이 사랑한다고 말하고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P04-Q20",
+    "participant": "P04",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "나 때문에 고생해서 미안해요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P05-Q20",
+    "participant": "P05",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "늘 내 말을 들어 줘서 고마워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P06-Q20",
+    "participant": "P06",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "함께 밥 먹던 때가 그리워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P07-Q20",
+    "participant": "P07",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "너도 건강했으면 좋겠어요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P08-Q20",
+    "participant": "P08",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "오늘 같이 있어 줘서 기뻐요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P09-Q20",
+    "participant": "P09",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "힘들 때 도와줘서 고마워요",
+    "answer_source": "synthetic_manual_v1"
+  },
+  {
+    "id": "P10-Q20",
+    "participant": "P10",
+    "question_id": 20,
+    "group": "감사 표현",
+    "question": "나한테 하고 싶은 말 있어?",
+    "target": "앞으로도 자주 보고 싶어요",
+    "answer_source": "synthetic_manual_v1"
+  }
+]
