@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from enum import Enum
 from typing import Any
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -15,6 +17,16 @@ class ExperimentMode(str, Enum):
     autotoggle_llm = "autotoggle_llm"
     initials_llm = "initials_llm"
     hybrid = "hybrid"
+
+
+def clean_names(values: list[str] | None) -> list[str]:
+    """기억한 이름은 한글 2~10자만, 중복 없이 최대 20개. 문장·지시문이 끼어들 수 없게 한다(프롬프트 주입 방지)."""
+    out: list[str] = []
+    for v in values or []:
+        v = str(v).strip()
+        if re.fullmatch(r"[가-힣]{2,10}", v) and v not in out:
+            out.append(v)
+    return out[:20]
 
 
 class ContextLevel(str, Enum):
@@ -68,6 +80,9 @@ class PredictionRequest(BaseModel):
     situation: Situation = Situation.general
     current_sentence: str = Field(default="", max_length=300)
     recent_context: list[str] = Field(default_factory=list, max_length=5)
+    # 사용자화 문맥(v3.29.3): 회원가입에서 받은 세부 관계(예: '가족 · 엄마')와 이 계정 대화에서 기억한 이름(고유명사)
+    partner_detail: str = Field(default="", max_length=40)
+    known_names: list[str] = Field(default_factory=list, max_length=20)
     context_level: ContextLevel = ContextLevel.full
     eeg_hypotheses: list[EEGHypothesis] | None = Field(default=None, max_length=20)
     eeg_score_type: EEGScoreType = EEGScoreType.normalized_evidence
@@ -100,6 +115,16 @@ class PredictionRequest(BaseModel):
     @classmethod
     def validate_context_items(cls, values: list[str]) -> list[str]:
         return [v.strip()[:300] for v in values if v and v.strip()]
+
+    @field_validator("partner_detail")
+    @classmethod
+    def validate_partner_detail(cls, value: str) -> str:
+        return re.sub(r"[^0-9A-Za-z가-힣·\s]", "", value or "").strip()[:40]
+
+    @field_validator("known_names")
+    @classmethod
+    def validate_known_names(cls, values: list[str]) -> list[str]:
+        return clean_names(values)
 
     @field_validator("spelled_syllables")
     @classmethod

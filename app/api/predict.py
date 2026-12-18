@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from app.config import settings
 from app.errors import LLMServiceError
 from app.pipeline.service import BCILanguagePipeline
-from app.schemas import PredictionRequest, PredictionResponse
+from app.context.manager import names_line
+from app.schemas import PredictionRequest, PredictionResponse, clean_names
 
 router = APIRouter()
 pipeline = BCILanguagePipeline()
@@ -35,6 +36,8 @@ class ChooseRequest(BaseModel):
     slots: list[list[str]] = Field(min_length=2, max_length=12)
     recent_context: list[str] = Field(default_factory=list, max_length=6)
     current_sentence: str = Field(default="", max_length=300)
+    partner_detail: str = Field(default="", max_length=40)
+    known_names: list[str] = Field(default_factory=list, max_length=20)
 
 
 _CHOOSE_WORD = re.compile(r"^[가-힣?!.,~]{1,12}$")
@@ -65,6 +68,12 @@ def choose(request: ChooseRequest) -> dict:
         ctx = "\n".join(r[:200] for r in request.recent_context[-5:])
         if request.current_sentence:
             ctx += f"\n지금까지 쓴 말: {request.current_sentence[-200:]}"
+        detail = re.sub(r"[^0-9A-Za-z가-힣·\s]", "", request.partner_detail).strip()[:40]
+        if detail:
+            ctx += f"\n대화 상대(회원가입 관계, 환자 기준): {detail}"
+        names = clean_names(request.known_names)
+        if names:
+            ctx += "\n" + names_line(names)
         try:
             texts, model = fn(slots, ctx.strip(), initials)
         except LLMServiceError:

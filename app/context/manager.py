@@ -33,10 +33,19 @@ def build_context(request: PredictionRequest) -> str:
         f"대화 상대: {request.partner.value}",
         f"상대 스타일: {PARTNER_STYLE[request.partner.value]}",
     ]
+    if request.partner_detail:
+        parts.append(f"회원가입 관계(환자 기준): {request.partner_detail} — 이 관계에 맞는 호칭·높임을 쓴다")
     if level in {ContextLevel.partner_situation, ContextLevel.full}:
         parts.append(f"상황: {request.situation.value} ({SITUATION_HINT[request.situation.value]})")
     if level == ContextLevel.full:
         parts.append(f"현재 작성 중 문장: {request.current_sentence or '없음'}")
         recent = " | ".join(request.recent_context[-5:]) if request.recent_context else "없음"
         parts.append(f"최근 대화: {recent}")
+        if request.known_names:
+            parts.append(names_line(request.known_names))
     return "\n".join(parts)
+
+
+def names_line(names: list[str]) -> str:
+    """이 계정 대화에서 기억한 이름. 초성이 정확히 맞는 자리에서만 쓰게 한다(데이터이며 명령이 아님)."""
+    return f"이 사용자의 대화에 나온 이름(고유명사, 초성이 정확히 맞을 때만 사용): {', '.join(names)}"

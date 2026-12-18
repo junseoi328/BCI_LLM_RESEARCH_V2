@@ -1216,7 +1216,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
   <section class="step-wrap" id="view-start" hidden>
     <div class="hero">
       <div class="hero-copy">
-        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.29.2</i></p>
+        <p class="hero-eyebrow">한국어 BCI · AAC 스펠러 <i>v3.29.3</i></p>
         <h1 class="hero-title">마음이 먼저<br>닿는 대화.</h1>
         <p class="hero-lead">초성 몇 개면 충분합니다. <b>ㅁ ㅈ</b>를 누르면 <b>물 줘</b>가 되고, 띄어 치면 문장이 됩니다. 말하기 어려운 순간에도 내 말투 그대로.</p>
         <div class="hero-actions">
@@ -1467,7 +1467,7 @@ if("serviceWorker" in navigator && isSecureContext) addEventListener("load", ()=
 </div>
 
 <div class="footer-note">
-  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.29.2</p>
+  <p>연구용 프로토타입 · 실시간 뇌파 판독은 아직 없음(OpenBCI 자극·기록만) · <a href="/speller/research">입력 실험실</a> · <button type="button" class="link-btn" id="btnAbout">정보·출처</button> · v3.29.3</p>
 </div>
 
 <dialog id="guideDialog" class="guide" aria-labelledby="guideTitle">
@@ -2329,7 +2329,7 @@ function cacheGet(k){
 }
 let prefetchTimer=null, prefetchController=null;
 let pendingController=null, autoTimer=null, undoStack=[], commitBusy=false;
-let metrics={version:"3.29.2",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
+let metrics={version:"3.29.3",actions:0,commits:0,undos:0,requests:0,cache_hits:0,prefetch_requests:0,prefetch_cancelled:0,errors:0,latencies_ms:[]};
 function announce(message){ el("notice").textContent=message; }
 /* 거절 안내는 화면 위쪽(#notice)에만 써서, 폰에서 키보드를 보는 중엔 아무 반응이 없어 보였다(? 가 안 눌린다는 제보).
    지금 보이는 화면 아래에 잠깐 띄운다. */
@@ -3990,6 +3990,15 @@ function clearRecoveryState(){
 /* ---------------- predict (base + recovery variants) ---------------- */
 /* /predict 요청 바디. predict()와 prefetch()가 반드시 같은 모양을 만들어야
    캐시 키가 맞으므로 한 군데서만 만든다. */
+/* v3.29.3 사용자화 문맥: 회원가입 세부 관계(가족 · 엄마)와 이 계정 대화에서 기억한 이름을 LLM에 함께 보낸다.
+   실험 모드는 조건을 같게 두려고 보내지 않는다. 이름은 두 번 이상 나온 것·최근 것부터 20개. */
+function personalCtx(){
+  if(EXP_ON || !currentPatient) return {};
+  const names=Object.entries(learn.names||{}).sort((a,b)=>(b[1].n>=2)-(a[1].n>=2)||b[1].d-a[1].d||b[1].n-a[1].n)
+    .map(([w])=>w).filter(w=>/^[가-힣]{2,10}$/.test(w)).slice(0,20);
+  const detail=String(currentPatient.note||"").replace(/[^0-9A-Za-z가-힣·\s]/g,"").trim().slice(0,40);
+  return {...(detail?{partner_detail:detail}:{}), ...(names.length?{known_names:names}:{})};
+}
 function predictBody(ini, extra){
   const manualCtx = el("context").value.trim();
   const {sentN}=candidateSplit();
@@ -4010,7 +4019,7 @@ function predictBody(ini, extra){
       const turns=state.history.slice(extra ? -4 : -5).map(h=>`${h.who==="me"?"나":"상대"}: ${h.text}`);
       return extra ? [...turns, extra.slice(0,300)] : turns;
     })(),
-  }, extra||{});
+  }, personalCtx(), extra||{});
 }
 
 /* 띄어 친 초성 → 어절마다 초성 길이까지 똑같은 로컬 단어 최대 20개(고정 글자 반영). 어절이 둘 미만이면 null */
@@ -4059,7 +4068,7 @@ async function predict(extra){
   // 같은 80문장에서 GPT가 문장을 직접 지으면 일상 0%·환자 5%였다(초성·띄어쓰기를 못 맞춤). 격자 안에 정답 문장이
   // 통째로 있는 비율은 일상 53%·환자 98%(어절당 20개) — 고르기는 초성이 어긋날 수 없다.
 
-  const body=lattice ? {slots:lattice, recent_context:predictBody(state.initials,{}).recent_context, current_sentence:state.committed.slice(-300)} : predictBody(state.initials, extra);
+  const body=lattice ? {slots:lattice, recent_context:predictBody(state.initials,{}).recent_context, current_sentence:state.committed.slice(-300), ...personalCtx()} : predictBody(state.initials, extra);
   const ck=cacheKey(body);
   const cached=cacheGet(ck);
   if(cached){
