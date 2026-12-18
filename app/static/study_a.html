@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이심전심 · 자동 실험 A</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#e4eee4;color:#233b2e;font:15px/1.55 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:24px}h1,h2,p{margin:0 0 12px}h1{font-size:28px}h2{font-size:19px}section{background:white;border:1px solid #d3dfd4;border-radius:16px;padding:20px;margin:14px 0}button,input,select{font:inherit}button{border:0;border-radius:9px;padding:11px 16px;background:#326d53;color:white;cursor:pointer}button.secondary{background:#edf3ee;color:#254d39}button:disabled{opacity:.45;cursor:not-allowed}input[type=number]{width:100px}input,select{padding:7px;border:1px solid #b9cbbd;border-radius:6px}fieldset{border:0;padding:0;margin:0 0 12px}label{display:inline-block;margin-right:14px;margin-bottom:5px}.actions{display:flex;gap:8px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.muted{color:#52675a;font-size:13px}.status{padding:12px;background:#edf5ed;border-radius:8px;margin:8px 0}progress{width:100%;height:15px}iframe{width:100%;height:560px;border:1px solid #dae5db;border-radius:10px;pointer-events:none}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #e1e8e2;text-align:left;padding:8px}.bar{height:12px;background:#e5eee6;border-radius:6px;min-width:90px;overflow:hidden}.bar i{display:block;height:100%;background:#43805f}.chart-row{display:grid;grid-template-columns:52px 1fr 65px;gap:12px;align-items:center;margin:6px 0}.scroll{overflow:auto;max-height:350px}a{color:#326d53}#warning{color:#8b4518}
+</style></head><body><main>
+<a href="/speller?trial=1">← 참가자 실험</a>
+<h1>실험 A · 자동 Copy-spelling</h1>
+<p>60개 문장 × 4가지 조건을 실제 스펠러에서 비교합니다. 각 조건의 문장별 선택 횟수와 효율을 계산합니다. EEG 및 사람의 판단 시간을 직접 측정하지 않습니다.</p>
+<section><h2>실험 설정</h2><div id="health" class="status">서버 확인 중…</div>
+<fieldset id="conditions"><legend><b>입력 조건</b></legend>
+<label><input type="checkbox" value="A1-1" checked> A1-1 전체 초성 입력 후 문장 추천</label>
+<label><input type="checkbox" value="A1-2" checked> A1-2 초성 + 실시간 추천</label>
+<label><input type="checkbox" value="A2" checked> A2 Auto-toggle + 추천</label>
+<label><input type="checkbox" value="A3" checked> A3 Auto-toggle (추천 없음)</label></fieldset>
+<fieldset id="groups"><legend><b>문장 그룹</b></legend><label><input type="checkbox" value="Short" checked> Short (20)</label><label><input type="checkbox" value="Medium" checked> Medium (20)</label><label><input type="checkbox" value="Long" checked> Long (20)</label></fieldset>
+<div class="grid"><label>선택 시간(초)<br><input id="sec" type="number" min="1" max="30" step=".1" value="6.5"></label>
+<label>반복 횟수<br><input id="rep" type="number" min="1" max="10" value="1"></label>
+<label>실행당 API 요청 상한<br><input id="cap" type="number" min="1" max="20000" value="2000"></label>
+<label>실행 이름<br><input id="runName" value="StudyA" maxlength="40"></label></div>
+<p class="muted">선택 시간은 환산 시간에만 사용합니다. 추천 응답은 선택 시간 내에서 기다린 뒤 다음 실제 키를 선택합니다. 1회 시험당 최대 250회 선택·100회 추천 API 요청, 12분 제한. API 요청 수는 비용 제한 자체가 아닙니다.</p>
+<label id="liveLabel" hidden><input type="checkbox" id="live"> 실제 API 호출 및 비용 발생 가능성에 동의합니다.</label>
+<p id="plan" class="status">전체 240회 · 파일럿 12회 (반복 1회)</p>
+<div class="actions"><button id="pilot" disabled>파일럿 (그룹당 1문장)</button><button id="start" disabled>전체 자동 실험</button><button id="stop" class="secondary" disabled>중지</button></div></section>
+<section><h2>진행 상황</h2><div id="status" class="status">대기</div><progress id="progress" value="0" max="1"></progress><p id="warning"></p><div id="stage"></div></section>
+<section><h2>실험 결과</h2><label>실행 선택 <select id="runs"><option value="">기록 없음</option></select></label><div class="actions"><button id="excel" disabled>Excel 저장</button><button id="json" class="secondary" disabled>원자료 JSON 저장</button></div><p class="muted">이 브라우저에 시험별로 자동 저장됩니다. 완료 후 파일로 백업하세요. 실패·중지·API 오류도 기록됩니다. 유효한 완료 시험만 평균에 사용합니다. 이전 버전 A1은 순차 추천(A1-2)에 해당하며, 기존 실행의 상태와 기록은 그대로 보존됩니다.</p>
+<h2>평균 입력 효율 (전체 길이)</h2><div id="chart"></div><div class="scroll"><table><thead><tr><th>조건 / 길이</th><th>성공 / 유효 / 전체</th><th>평균 선택</th><th>평균 환산 시간 (초)</th><th>평균 효율</th></tr></thead><tbody id="summary"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>문장</th><th>조건</th><th>결과</th><th>완성 문장</th><th>선택 수</th><th>효율</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main><script src="/experiment/bench/file/bench_agent.js"></script><script src="/experiment/bench/file/study_a_agent.js?v=3.30.0"></script><script>
+"use strict";
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms)), A=StudyA;
+const MODE={"A1-1":"C","A1-2":"C",A2:"T",A3:"A"};
+const POLICY={"A1-1":"full_initials_then_exact_sentence","A1-2":"incremental_initials","A2":"incremental_autotoggle","A3":"autotoggle_no_recommendation"};
+let health,items=[],db,records=[],running=false,stop=false,current=null,serial=0,activeRun="",apiUsed=0;
+const rounded=n=>Math.round(n*1000)/1000;
+function getDB(){return new Promise((res,rej)=>{let q=indexedDB.open("pdsp-study-a-v1",1);q.onupgradeneeded=()=>q.result.createObjectStore("trials",{keyPath:"row.trial_id"});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+function readDB(){return new Promise((res,rej)=>{const q=db.transaction("trials").objectStore("trials").getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+function store(rec){return new Promise((res,rej)=>{let t=db.transaction("trials","readwrite");t.objectStore("trials").put(rec);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
+const el=(tag,txt)=>{let t=document.createElement(tag);t.textContent=txt??"";return t;};
+function tr(body,values){const row=el("tr");for(const v of values)row.append(el("td",v));body.append(row);}
+function selected(){return records.filter(r=>r.row.run_id===$("runs").value);}
+function summary(rows){let result=[];for(const condition of [...Object.keys(MODE),"A1"])for(const group of ["All","Short","Medium","Long"]){const row=rows.filter(x=>x.condition===condition&&(group==="All"||x.length_group===group));if(!row.length)continue;const valid=row.filter(x=>x.valid), successes=row.filter(x=>x.success);const avg=k=>valid.length?rounded(valid.reduce((n,r)=>n+r[k],0)/valid.length):null;result.push({condition,length_group:group,total:row.length,success:successes.length,valid:valid.length,mean_selections:avg("selections"),mean_estimated_sec:avg("estimated_sec"),mean_efficiency:avg("efficiency")});}return result;}
+function render(){const runs=[...new Set(records.map(r=>r.row.run_id))].reverse(), prev=$("runs").value; $("runs").replaceChildren(...runs.map(x=>{let o=el("option",x);o.value=x;return o}));if(activeRun&&runs.includes(activeRun))$("runs").value=activeRun;else if(runs.includes(prev))$("runs").value=prev;
+ const rows=selected().map(r=>r.row);$("rows").replaceChildren();$("summary").replaceChildren();for(const s of summary(rows))tr($("summary"),[s.condition+" / "+s.length_group,s.success+" / "+s.valid+" / "+s.total,s.mean_selections??"—",s.mean_estimated_sec??"—",s.mean_efficiency??"—"]);
+ const all=summary(rows).filter(s=>s.length_group==="All"&&s.valid), max=Math.max(1,...all.map(s=>s.mean_efficiency));$("chart").replaceChildren();for(const s of all){const r=el("div");r.className="chart-row";const b=el("div"),i=el("i");b.className="bar";i.style.width=(s.mean_efficiency/max*100)+"%";b.append(i);r.append(el("span",s.condition),b,el("span",s.mean_efficiency));$("chart").append(r);}
+ for(const r of rows)tr($("rows"),[r.sentence_id,r.condition,r.status+(r.valid?"":" ⚠"),r.output,r.selections,r.efficiency??"—"]);$("excel").disabled=$("json").disabled=!rows.length;}
+$("runs").onchange=()=>{activeRun="";render()};
+function enable(){const ok=!!health&&!!db&&items.length===60&&!running&&(health.mock_mode||$("live").checked);$("start").disabled=$("pilot").disabled=!ok;$("stop").disabled=!running;for(const e of document.querySelectorAll("#conditions input,#groups input,#sec,#rep,#cap,#runName,#live"))e.disabled=running;}
+$("live").onchange=enable;
+window.addEventListener("message",e=>{const c=current,m=e.data;if(!c||e.origin!==location.origin||e.source!==c.win||m?.exp!==1)return;
+ if(m.kind==="event"&&m.data.event_type==="select")c.events.push(m.data);
+ if(m.kind==="api"){c.api.push(m.data);apiUsed++;}
+ if(m.kind==="prediction")c.pred.push(m.data);
+ const key=m.kind+":"+(m.data?.id??"");const p=c.pending.get(key);if(p){c.pending.delete(key);p(m.data);}
+});
+function expect(c,kind,id="",timeout=20000){return new Promise((res,rej)=>{const key=kind+":"+id;let t=setTimeout(()=>{c.pending.delete(key);rej(Error(kind+"_timeout"));},timeout);c.pending.set(key,data=>{clearTimeout(t);res(data);});});}
+async function request(c,type,data={}){const id=++serial,p=expect(c,type==="act"?"ack":"snap",id,15000);c.win.postMessage({exp:1,type,id,...data},location.origin);return await p;}
+async function runTrial(item,condition,repeat,cfg){
+ const frame=document.createElement("iframe");frame.title="자동 입력 진행 화면"; const c={events:[],api:[],pred:[],pending:new Map(),win:null}; current=c;
+ const loaded=expect(c,"loaded","",60000); frame.src="/speller?exp=1&bench=1";$("stage").replaceChildren(frame);c.win=frame.contentWindow;
+ let snap=null,status="failed",reason="",begin=null,acts=0,last="",stuck=0,fullAt=null,exactAtFull=null;
+ const tid=cfg.id+"-"+condition+"-"+item.id+"-"+repeat;
+ try{
+ await loaded;
+ const ready=expect(c,"ready","",30000);
+ c.win.postMessage({exp:1,type:"start",cfg:{study:"A",cond:MODE[condition],bench:1,accuracy:1,selectionMs:0,seed:1,participant_id:cfg.id,trial_id:tid,partner:"family",situation:"general",ctx:{conversation:[]},cap:Math.min(100,Math.max(0,cfg.cap-apiUsed))}},location.origin);
+ await ready;
+ const dictAt=performance.now();
+ do{snap=(await request(c,"snap")).snap;if(condition==="A3"||snap.dictReady)break;if(stop)throw Error("stopped");await sleep(200);}while(performance.now()-dictAt<60000);
+ if(condition!=="A3"&&!snap.dictReady)throw Error("dictionary_not_ready");
+ begin=performance.now();
+ while(acts<250&&performance.now()-begin<720000){
+  if(stop)throw Error("stopped");if(condition!=="A3"&&apiUsed>=cfg.cap)throw Error("total_api_cap");
+  // A correct visible candidate is selected immediately; otherwise give the pending recommendation at most one selection window.
+  let choice=A.step(condition,item.target,snap);
+  if(choice.wait||(condition!=="A3"&&choice.act?.t!=="cand"&&(snap.ai.inflight||snap.ai.debounce))){
+   const until=performance.now()+(choice.wait?15000:cfg.sec*1000);
+   do{if(stop)throw Error("stopped");await sleep(120);snap=(await request(c,"snap")).snap;choice=A.step(condition,item.target,snap);
+      if(choice.done||choice.fail||choice.act?.t==="cand"||(!snap.busy&&!snap.ai.inflight&&!snap.ai.debounce))break;
+   }while(performance.now()<until);
+   if(choice.wait)throw Error("commit_timeout");
+  }
+  if(choice.done){status="completed";break;}
+  if(choice.fail)throw Error(choice.fail);
+  const k=choice.act;if(!k||!snap.keys.includes(k.t+":"+k.v))throw Error("key_unavailable:"+JSON.stringify(k));
+  if(condition==="A1-1"&&fullAt===null&&!A.norm(snap.out)&&snap.ini.length===A.syllables(item.target)){fullAt=acts;exactAtFull=k.t==="cand";}
+  const state=JSON.stringify([snap.out,snap.ini,snap.scr,snap.spelled,snap.vowelOnly,snap.breaks,snap.shift,snap.jamoTarget,k]);
+  stuck=state===last?stuck+1:0;last=state;if(stuck>=3)throw Error("stalled");
+  const before=c.events.length;const ack=await request(c,"act",{act:k});if(!ack.ok)throw Error(ack.err||"key_rejected");acts++;snap=ack.snap;
+  if(c.events.length!==before+1)throw Error("selection_event_mismatch");
+  $("status").textContent=condition+" · "+item.group+" #"+item.id+" · "+item.target+" | "+acts+"회 선택 · API "+apiUsed+"/"+cfg.cap;
+ }
+ if(status!=="completed")throw Error("selection_or_time_limit");
+ }catch(e){reason=e.message;status=reason==="stopped"?"stopped":"failed";}
+ finally{try{c.win?.postMessage({exp:1,type:"stop"},location.origin)}catch{}$("stage").replaceChildren();current=null;}
+ const out=A.norm(snap?.out),success=status==="completed"&&out===A.norm(item.target)&&!snap?.ini&&!snap?.committed;
+ const errors=c.api.filter(x=>!x.ok&&!x.aborted), selections=c.events.length;
+ const valid=success&&selections===acts&&errors.length===0&&!(condition==="A3"&&c.api.length);
+ const row={run_id:cfg.id,trial_id:tid,experiment:"A",condition,input_policy:POLICY[condition],full_initials_selection_count:fullAt,exact_sentence_before_recovery:exactAtFull,recovery_requests:c.events.filter(e=>e.decoded?.v==="none").length,length_group:item.group,sentence_id:item.id,repeat,pilot:cfg.pilot,mock_mode:health.mock_mode,model:health.generator_model,prompt_version:health.generator_prompt_version,release:health.release,previous_dialogue:false,target:item.target,output:out,success,valid,status:success?"completed":status==="completed"?"output_mismatch":status,reason,pending:snap?.ini||"",syllables:A.syllables(out),target_syllables:A.syllables(item.target),jamo_chars:A.count(out),target_jamo_chars:A.count(item.target),selections,acknowledged_actions:acts,selection_sec:cfg.sec,estimated_sec:rounded(selections*cfg.sec),wall_sec:begin===null?null:rounded((performance.now()-begin)/1000),efficiency:success&&selections?rounded(A.count(out)/selections):null,recommendation_selections:c.events.filter(e=>e.selected).length,api_requests:c.api.length,api_errors:errors.length,created_at:new Date().toISOString()};
+ return {row,events:c.events,api:c.api,predictions:c.pred};
+}
+function chosen(id){return [...$(id).querySelectorAll("input:checked")].map(e=>e.value);}
+function plan(){const n=chosen("conditions").length,g=chosen("groups").length,r=Number($("rep").value);$("plan").textContent="전체 "+(20*n*g*(Number.isInteger(r)&&r>0?r:0))+"회 · 파일럿 "+(n*g)+"회 (그룹별 1문장, 반복 미적용)";}
+for(const e of document.querySelectorAll("#conditions input,#groups input,#rep"))e.addEventListener("change",plan);plan();
+async function run(pilot){
+ const conditions=chosen("conditions"), groups=chosen("groups"),sec=Number($("sec").value),rep=Number($("rep").value),cap=Number($("cap").value);
+ if(!conditions.length||!groups.length||!(sec>=1&&sec<=30)||!Number.isInteger(rep)||rep<1||rep>10||!Number.isInteger(cap)||cap<1||cap>20000){alert("조건·그룹·선택 시간·반복·API 상한을 확인하세요.");return;}
+ const list=groups.flatMap(g=>{let a=items.filter(x=>x.group===g);return pilot?a.slice(0,1):a;});
+ const cfg={id:($("runName").value.trim()||"StudyA")+"-"+(health.mock_mode?"MOCK-":"LIVE-")+(pilot?"PILOT-":"")+new Date().toISOString().replace(/[:.]/g,"-"),pilot,sec,rep:pilot?1:rep,cap};
+ activeRun=cfg.id;running=true;stop=false;apiUsed=0;enable();$("warning").textContent="";const total=list.length*conditions.length*cfg.rep;let done=0;$("progress").max=total;$("progress").value=0;
+ try{outer:for(let n=1;n<=cfg.rep;n++)for(const item of list)for(const condition of conditions){if(stop||apiUsed>=cap)break outer;$("status").textContent=condition+" · #"+item.id+" 준비 중 ("+(done+1)+"/"+total+")";const rec=await runTrial(item,condition,n,cfg);records.push(rec);await store(rec);done++;$("progress").value=done;render();}
+ $("status").textContent=(done===total?"실험 실행 완료":stop?"중지":"API 요청 상한 도달")+" · "+done+"/"+total+" · API "+apiUsed+"회. 실패 또는 무효 시험은 결과표에서 확인하세요.";
+ }catch(e){$("warning").textContent="실행을 중단했습니다: "+e.message+" · 저장되지 않은 현재 기록은 JSON으로 백업하세요.";render();}
+ finally{running=false;enable();}
+}
+$("pilot").onclick=()=>run(true);$("start").onclick=()=>run(false);$("stop").onclick=()=>{stop=true;$("status").textContent="현재 시험 중지 요청…";};
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}
+$("json").onclick=()=>download(new Blob([JSON.stringify(selected(),null,2)],{type:"application/json"}),"study_A_results.json");
+$("excel").onclick=async()=>{try{const rec=selected(),rows=rec.map(x=>x.row),events=rec.flatMap(x=>x.events.map(e=>({trial_id:x.row.trial_id,condition:x.row.condition,sentence_id:x.row.sentence_id,seq:e.seq,t_ms:e.t_ms,key:e.decoded?.v,key_type:e.key_type,selected:e.selected,input_before:e.input_before,input_after:e.input_after}))),api=rec.flatMap(x=>x.api.map(e=>({trial_id:x.row.trial_id,...e,candidates:JSON.stringify(e.candidates??[])})));if(events.length>50000||api.length>50000)throw Error("Excel 원자료 행 한도 초과. JSON으로 전체 기록을 저장하세요.");const sheets=[{name:"문장별",rows},{name:"조건별_요약",rows:summary(rows)},{name:"선택기록",rows:events},{name:"API기록",rows:api}];const r=await fetch("/experiment/bench/table/study_A_results.xlsx",{method:"POST",body:new URLSearchParams({data:JSON.stringify({sheets})})});if(!r.ok)throw Error("Excel HTTP "+r.status);download(await r.blob(),"study_A_results.xlsx");}catch(e){alert(e.message+" — 원자료 JSON을 먼저 저장하세요.");}};
+window.addEventListener("beforeunload",e=>{if(running){e.preventDefault();e.returnValue="";}});
+(async()=>{try{const [h,s]=await Promise.all([fetch("/health").then(r=>r.json()),fetch("/experiment/bench/file/study_a_sentences.json").then(r=>r.json())]);health=h;items=s;db=await getDB();records=await readDB();$("health").textContent=h.mock_mode?"MOCK 모드 — 기능 테스트용, 실제 LLM 실험에 사용하지 마세요.":"LIVE 모드 · "+h.generator_model+" · 실제 API 비용이 발생할 수 있습니다.";$("liveLabel").hidden=h.mock_mode;render();enable();}catch(e){$("health").textContent="초기화 오류: "+e.message;}})();
+</script></body></html>

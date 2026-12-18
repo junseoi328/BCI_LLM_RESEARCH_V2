@@ -1,0 +1,302 @@
+[
+  {
+    "id": 1,
+    "group": "Short",
+    "target": "물 주세요"
+  },
+  {
+    "id": 2,
+    "group": "Short",
+    "target": "추워요"
+  },
+  {
+    "id": 3,
+    "group": "Short",
+    "target": "많이 아파요"
+  },
+  {
+    "id": 4,
+    "group": "Short",
+    "target": "화장실 가요"
+  },
+  {
+    "id": 5,
+    "group": "Short",
+    "target": "불 꺼 주세요"
+  },
+  {
+    "id": 6,
+    "group": "Short",
+    "target": "일으켜 줘요"
+  },
+  {
+    "id": 7,
+    "group": "Short",
+    "target": "배가 고파요"
+  },
+  {
+    "id": 8,
+    "group": "Short",
+    "target": "고마워요"
+  },
+  {
+    "id": 9,
+    "group": "Short",
+    "target": "잠깐만요"
+  },
+  {
+    "id": 10,
+    "group": "Short",
+    "target": "도와주세요"
+  },
+  {
+    "id": 11,
+    "group": "Short",
+    "target": "목이 말라요"
+  },
+  {
+    "id": 12,
+    "group": "Short",
+    "target": "가려워요"
+  },
+  {
+    "id": 13,
+    "group": "Short",
+    "target": "숨이 차요"
+  },
+  {
+    "id": 14,
+    "group": "Short",
+    "target": "너무 더워요"
+  },
+  {
+    "id": 15,
+    "group": "Short",
+    "target": "눈이 부셔요"
+  },
+  {
+    "id": 16,
+    "group": "Short",
+    "target": "자고 싶어요"
+  },
+  {
+    "id": 17,
+    "group": "Short",
+    "target": "괜찮아요"
+  },
+  {
+    "id": 18,
+    "group": "Short",
+    "target": "싫어요"
+  },
+  {
+    "id": 19,
+    "group": "Short",
+    "target": "배불러요"
+  },
+  {
+    "id": 20,
+    "group": "Short",
+    "target": "천천히 해요"
+  },
+  {
+    "id": 21,
+    "group": "Medium",
+    "target": "허리가 너무 아파요"
+  },
+  {
+    "id": 22,
+    "group": "Medium",
+    "target": "베개를 높여 주세요"
+  },
+  {
+    "id": 23,
+    "group": "Medium",
+    "target": "창문 좀 열어 주세요"
+  },
+  {
+    "id": 24,
+    "group": "Medium",
+    "target": "음악을 틀어 주세요"
+  },
+  {
+    "id": 25,
+    "group": "Medium",
+    "target": "따뜻한 물 마시고 싶어요"
+  },
+  {
+    "id": 26,
+    "group": "Medium",
+    "target": "다리를 좀 주물러 주세요"
+  },
+  {
+    "id": 27,
+    "group": "Medium",
+    "target": "내일 몇 시에 오세요"
+  },
+  {
+    "id": 28,
+    "group": "Medium",
+    "target": "오늘 병원에 가나요"
+  },
+  {
+    "id": 29,
+    "group": "Medium",
+    "target": "조금만 쉬고 싶어요"
+  },
+  {
+    "id": 30,
+    "group": "Medium",
+    "target": "가족에게 전화해 주세요"
+  },
+  {
+    "id": 31,
+    "group": "Medium",
+    "target": "머리가 아파요"
+  },
+  {
+    "id": 32,
+    "group": "Medium",
+    "target": "이불을 덮어 주세요"
+  },
+  {
+    "id": 33,
+    "group": "Medium",
+    "target": "티비 소리 줄여 주세요"
+  },
+  {
+    "id": 34,
+    "group": "Medium",
+    "target": "간호사 좀 불러 주세요"
+  },
+  {
+    "id": 35,
+    "group": "Medium",
+    "target": "등 좀 긁어 주세요"
+  },
+  {
+    "id": 36,
+    "group": "Medium",
+    "target": "안경 좀 가져다 주세요"
+  },
+  {
+    "id": 37,
+    "group": "Medium",
+    "target": "오늘은 기분이 좋아요"
+  },
+  {
+    "id": 38,
+    "group": "Medium",
+    "target": "자세를 바꾸고 싶어요"
+  },
+  {
+    "id": 39,
+    "group": "Medium",
+    "target": "밥을 조금만 주세요"
+  },
+  {
+    "id": 40,
+    "group": "Medium",
+    "target": "엄마 보고 싶어요"
+  },
+  {
+    "id": 41,
+    "group": "Long",
+    "target": "오른쪽 팔이 저려서 힘이 안 들어가요"
+  },
+  {
+    "id": 42,
+    "group": "Long",
+    "target": "저녁에는 가족과 같이 밥 먹고 싶어요"
+  },
+  {
+    "id": 43,
+    "group": "Long",
+    "target": "방이 너무 더우니까 에어컨 좀 켜 주세요"
+  },
+  {
+    "id": 44,
+    "group": "Long",
+    "target": "친구한테 이번 주말에 보자고 전해 주세요"
+  },
+  {
+    "id": 45,
+    "group": "Long",
+    "target": "몸을 왼쪽으로 돌려 눕혀 주시면 편해요"
+  },
+  {
+    "id": 46,
+    "group": "Long",
+    "target": "좋아하는 드라마 시작하니까 채널 바꿔 주세요"
+  },
+  {
+    "id": 47,
+    "group": "Long",
+    "target": "밤에 숨이 차서 잠을 못 자겠어요"
+  },
+  {
+    "id": 48,
+    "group": "Long",
+    "target": "날씨가 좋으니까 산책을 나가고 싶어요"
+  },
+  {
+    "id": 49,
+    "group": "Long",
+    "target": "아침에 먹는 약 때문에 속이 안 좋아요"
+  },
+  {
+    "id": 50,
+    "group": "Long",
+    "target": "다음 주 화요일에 재활 치료 받으러 가요"
+  },
+  {
+    "id": 51,
+    "group": "Long",
+    "target": "목이 너무 말라서 물을 마시고 싶어요"
+  },
+  {
+    "id": 52,
+    "group": "Long",
+    "target": "오늘 밤에는 불을 켜 놓고 자고 싶어요"
+  },
+  {
+    "id": 53,
+    "group": "Long",
+    "target": "등에 땀이 나서 옷을 갈아입고 싶어요"
+  },
+  {
+    "id": 54,
+    "group": "Long",
+    "target": "가래가 끼어서 숨 쉬기가 불편해요"
+  },
+  {
+    "id": 55,
+    "group": "Long",
+    "target": "손녀가 오면 꼭 깨워 주세요"
+  },
+  {
+    "id": 56,
+    "group": "Long",
+    "target": "누워 있으니까 허리가 너무 아파요"
+  },
+  {
+    "id": 57,
+    "group": "Long",
+    "target": "점심 먹고 나서 잠깐 낮잠을 자고 싶어요"
+  },
+  {
+    "id": 58,
+    "group": "Long",
+    "target": "의사 선생님께 물어볼 것이 있어요"
+  },
+  {
+    "id": 59,
+    "group": "Long",
+    "target": "휠체어 타고 밖에 잠깐 나가고 싶어요"
+  },
+  {
+    "id": 60,
+    "group": "Long",
+    "target": "기침이 계속 나서 목이 많이 따가워요"
+  }
+]
