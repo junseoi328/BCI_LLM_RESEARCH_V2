@@ -26,3 +26,6 @@ build/
 package-lock.json
 
 data/experiment.db*
+
+# install_final_local.py가 만드는 service.py 백업
+*.before_final_local
